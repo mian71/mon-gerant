@@ -71,11 +71,35 @@ export default function Home() {
   const [nomLogin, setNomLogin] = useState('');
   const [mdpLogin, setMdpLogin] = useState('');
   const [caisseOuverte, setCaisseOuverte] = useState(null); // { nom: 'jour', debut: Date }
-  const [comptes, setComptes] = useState([
-  { user: 'jour', mdp: 'g@01', nomAffiche: 'Gérant Jour' },
-  { user: 'nuit', mdp: 'g@02', nomAffiche: 'Gérant Nuit' },
-  { user: 'patron', mdp: 'g@03', nomAffiche: 'Patron' },
-]);
+  const [comptes, setComptes] = useState<any[]>([]);
+const [nouveauUser, setNouveauUser] = useState('');
+const [nouveauNomAffiche, setNouveauNomAffiche] = useState('');
+const [nouveauMdp, setNouveauMdp] = useState('');
+const [nouveauRole, setNouveauRole] = useState('gerant');
+const [monNouveauMdp, setMonNouveauMdp] = useState('');
+const [afficherComptes, setAfficherComptes] = useState(false);
+
+const chargerComptes = async () => {
+  const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
+  if (data && data.length > 0) {
+    setComptes(data.map((c: any) => ({
+      id: c.id,
+      user: c.username,
+      mdp: c.mdp,
+      nomAffiche: c.nom_affiche,
+      role: c.role || (c.nom_affiche === 'Patron' ? 'patron' : 'gerant'),
+    })));
+  } else {
+    // Secours si Supabase est vide : tes 3 anciens comptes
+    setComptes([
+      { user: 'jour', mdp: 'g@01', nomAffiche: 'Gérant Jour', role: 'gerant' },
+      { user: 'nuit', mdp: 'g@02', nomAffiche: 'Gérant Nuit', role: 'gerant' },
+      { user: 'patron', mdp: 'g@03', nomAffiche: 'Patron', role: 'patron' },
+    ]);
+  }
+};
+
+useEffect(() => { chargerComptes(); }, []);
 
   const [afficherStock, setAfficherStock] = useState(true)
   const [afficherHistorique, setAfficherHistorique] = useState(true)
@@ -1013,12 +1037,50 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
   panier.forEach(p => { if (!panierGroupe[p.nom]) panierGroupe[p.nom] = { nom: p.nom, prix: p.prix, qte: 0 }; panierGroupe[p.nom].qte++ })
 
   const seConnecter = () => {
-  const trouve = comptes.find(c => c.user === nomLogin && c.mdp === mdpLogin);
+  const trouve = comptes.find(c => c.user.toLowerCase().trim() === nomLogin.toLowerCase().trim() && c.mdp === mdpLogin);
   if (!trouve) { alert('Nom ou mot de passe faux'); return; }
   setUtilisateur(trouve);
   setNomLogin(''); setMdpLogin('');
 };
 
+  // Chacun change SON propre mot de passe
+const changerMonMotDePasse = async () => {
+  if (!monNouveauMdp.trim() || monNouveauMdp.length < 4) { alert('Mets un nouveau mot de passe de 4 caractères minimum'); return; }
+  if (!confirm(`Changer ton mot de passe en "${monNouveauMdp}" ?`)) return;
+  const { error } = await supabase.from('comptes').update({ mdp: monNouveauMdp.trim() }).eq('id', utilisateur.id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  setComptes(comptes.map(c => c.id === utilisateur.id ? { ...c, mdp: monNouveauMdp.trim() } : c));
+  setUtilisateur({ ...utilisateur, mdp: monNouveauMdp.trim() });
+  setMonNouveauMdp('');
+  alert('✅ Mot de passe changé ! Tu te connecteras avec le nouveau la prochaine fois.');
+};
+
+// SEUL LE PATRON peut créer un compte
+const creerCompte = async () => {
+  if (utilisateur?.role !== 'patron' && utilisateur?.nomAffiche !== 'Patron') { alert('Seul le Patron peut créer un compte'); return; }
+  if (!nouveauUser.trim() || !nouveauMdp.trim() || !nouveauNomAffiche.trim()) { alert('Remplis nom utilisateur, nom affiché et mot de passe'); return; }
+  if (comptes.find(c => c.user.toLowerCase() === nouveauUser.toLowerCase().trim())) { alert('Ce nom utilisateur existe déjà !'); return; }
+  const { data, error } = await supabase.from('comptes').insert([{
+    username: nouveauUser.toLowerCase().trim(),
+    mdp: nouveauMdp.trim(),
+    nom_affiche: nouveauNomAffiche.trim(),
+    role: nouveauRole,
+  }]).select().single();
+  if (error) { alert('Erreur : ' + error.message); return; }
+  setComptes([...comptes, { id: data.id, user: data.username, mdp: data.mdp, nomAffiche: data.nom_affiche, role: data.role }]);
+  setNouveauUser(''); setNouveauNomAffiche(''); setNouveauMdp(''); setNouveauRole('gerant');
+  alert(`✅ Compte créé : ${nouveauNomAffiche} (${nouveauUser})`);
+};
+
+// SEUL LE PATRON peut supprimer (sauf lui-même)
+const supprimerCompte = async (c: any) => {
+  if (c.id === utilisateur.id) { alert('Tu ne peux pas supprimer ton propre compte Patron !'); return; }
+  if (!confirm(`Supprimer le compte ${c.nomAffiche} (${c.user}) ? Il ne pourra plus se connecter.`)) return;
+  const { error } = await supabase.from('comptes').delete().eq('id', c.id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  setComptes(comptes.filter(x => x.id !== c.id));
+};
+  
   if (!utilisateur) {
   return (
     <div style={{ padding: 20, maxWidth: 400, margin: '40px auto', textAlign: 'center' }}>
@@ -1043,7 +1105,44 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
   </>
 )}
 </div>
-     
+
+      {/* ===== MON COMPTE ===== */}
+<div style={{ background: '#f0f9ff', padding: 12, borderRadius: 10, marginBottom: 12 }}>
+  <b>🔑 Mon compte : {utilisateur.nomAffiche} ({utilisateur.user})</b>
+  <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+    <input value={monNouveauMdp} onChange={e => setMonNouveauMdp(e.target.value)} placeholder="Nouveau mot de passe" type="password" style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #ccc' }} />
+    <button onClick={changerMonMotDePasse} style={{ padding: '10px 14px', background: '#0891b2', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold' }}>Changer</button>
+  </div>
+
+  {(utilisateur.role === 'patron' || utilisateur.nomAffiche === 'Patron') && (
+    <>
+      <button onClick={() => setAfficherComptes(!afficherComptes)} style={{ width: '100%', marginTop: 10, padding: 10, background: 'white', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold' }}>
+        {afficherComptes ? '👁️ Cacher la gestion des comptes' : '👥 Gérer les comptes (Patron)'}
+      </button>
+      {afficherComptes && (
+        <div style={{ marginTop: 10 }}>
+          {comptes.map(c => (
+            <div key={c.id || c.user} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', padding: '8px 10px', borderRadius: 8, marginBottom: 5 }}>
+              <span><b>{c.nomAffiche}</b> • @{c.user} • {c.role === 'patron' ? '👑 Patron' : '👤 Gérant'} • mdp: {c.mdp}</span>
+              {c.id !== utilisateur.id && <button onClick={() => supprimerCompte(c)} style={{ background: '#fee2e2', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🗑️</button>}
+            </div>
+          ))}
+          <div style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 8 }}>
+            <b>➕ Créer un nouveau compte</b>
+            <input value={nouveauUser} onChange={e => setNouveauUser(e.target.value)} placeholder="Nom utilisateur ex: awa (sans espace)" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 6, marginBottom: 6 }} />
+            <input value={nouveauNomAffiche} onChange={e => setNouveauNomAffiche(e.target.value)} placeholder="Nom affiché ex: Gérant Awa" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 6 }} />
+            <input value={nouveauMdp} onChange={e => setNouveauMdp(e.target.value)} placeholder="Mot de passe ex: a@12" type="password" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 6 }} />
+            <select value={nouveauRole} onChange={e => setNouveauRole(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 6 }}>
+              <option value="gerant">Gérant</option>
+              <option value="patron">Patron</option>
+            </select>
+            <button onClick={creerCompte} style={{ width: '100%', padding: 12, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold' }}>✅ Créer le compte</button>
+          </div>
+        </div>
+      )}
+    </>
+  )}
+</div>
       {/* --- BOUTIQUE TEMPS RÉEL --- */}
       {!boutiqueId ? (
         <div style={{ background: '#fff3cd', padding: 12, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
