@@ -592,6 +592,15 @@ const nouvelleJournee = async () => {
   setUtilisateur(null)
   setNomLogin(''); setMdpLogin('');
 }
+
+  const caisseFermeePourVente = () => {
+  if (utilisateur?.nomAffiche !== 'Patron' && !caisseOuverte) {
+    alert("⛔ Caisse fermée !\n\nClique d'abord sur 🟢 Ouvrir ma caisse & Monter pour pouvoir vendre.")
+    return true
+  }
+  return false
+}
+  
   const creerSauvegarde = () => {
     const data = { produits, ventes, ventesToutTemps, dettes, depenses, commandes, achats, nomBoutique, objectif, date: new Date().toISOString() }
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
@@ -701,13 +710,14 @@ const sauverEdit = () => {
 }
 
 const ajouterAuPanier = (produit: Produit, idx: number) => {
+    if (caisseFermeePourVente()) return
     const qte = getQuantite(idx)
     const dejaDansPanier = panier.filter(p => p.nom === produit.nom).length
     if (dejaDansPanier + qte > (produit.stock || 0)) { alert(`⛔ Il ne reste que ${produit.stock - dejaDansPanier} x ${produit.nom} en stock !`); return }
     setPanier([...panier, ...Array(qte).fill(produit)])
     setQuantites({ ...quantites, [idx]: 1 }); setRecherche("")
 }
-
+  
 const modifierStock = (index: number, delta: number) => {
     if (nomAffiche !== 'Patron') { alert("⛔ Seul le Patron peut toucher au stock !"); return }
     setProduits(produits.map((p, i) => { if (i !== index) return p; return { ...p, stock: Math.max(0, (p.stock || 0) + delta) } }))
@@ -715,6 +725,7 @@ const modifierStock = (index: number, delta: number) => {
 const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
 
   const creerCommande = () => {
+    if (caisseFermeePourVente()) return
     if (panier.length === 0) { alert("Ton panier est vide !"); return }
     if (!nomCommande.trim()) { alert("Tape le nom de la cliente qui commande ! Ex: Awa"); return }
     const coutVerifCmd = panier.reduce((s, p) => s + (p.achat || 0), 0)
@@ -732,7 +743,8 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setPanier([]); setNomCommande(""); setModePaiement('especes'); setRemise("")
     alert(`📦 Commande enregistrée pour ${nomCommande} : ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F incluse)` : ''}\n\nLe stock n'a PAS encore diminué.`)
   }
-  const encaisserCommande = (index: number) => {
+ const encaisserCommande = (index: number) => {
+    if (caisseFermeePourVente()) return
     const cmd = commandes[index]
     for (const d of cmd.detail) {
       const prod = produits.find(p => p.nom === d.nom)
@@ -769,6 +781,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
   }
 
     const encaisserMixte = async () => {
+    if (caisseFermeePourVente()) return
     if (panier.length === 0) return
     if (!mixteOk) { alert(`La somme ne fait pas ${total} F !\nTu as mis ${sommeMixte} F, il ${resteMixte > 0 ? `manque ${resteMixte} F` : `y a ${-resteMixte} F en trop`}.`); return }
     const comptage: Record<string, number> = {}
@@ -824,9 +837,9 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     const resume = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     alert(`✅ Paiement Mixte encaissé : ${resume} = ${total} F`)
   }
-
   
-  const encaisser = async () => {
+ const encaisser = async () => {
+    if (caisseFermeePourVente()) return
     if (panier.length === 0) return
     if (modePaiement === 'mixte') { encaisserMixte(); return }
     const coutVerif = panier.reduce((s, p) => s + (p.achat || 0), 0)
@@ -889,7 +902,6 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setProduits(retirerStockPanier())
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
   }
-
   const payerDette = (index: number) => {
     const dette = dettes[index]
     const choix = prompt(`Comment ${dette.client} a payé ses ${dette.total} F ?\n\nTape :\n1 = Espèces\n2 = Wave\n3 = Orange Money\n\n(Annuler = Espèces)`, "1")
