@@ -76,7 +76,10 @@ export default function Home() {
   { user: 'nuit', mdp: 'g@02', nomAffiche: 'Gérant Nuit' },
   { user: 'patron', mdp: 'g@03', nomAffiche: 'Patron' },
 ]);
-  
+
+  const [afficherStock, setAfficherStock] = useState(true)
+  const [afficherHistorique, setAfficherHistorique] = useState(true)
+
   const chargerVentesPatron = async () => {
   try {
     const debutJour = new Date()
@@ -1502,70 +1505,79 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
         </div>
 
         <div style={{ background: 'white', padding: 12, borderRadius: 10, marginBottom: 10, border: '2px solid #16a34a', position: 'sticky', top: 10, zIndex: 10 }}>
-          <h3 style={{ marginTop: 0, marginBottom: 8 }}>🛒 Mes Produits ({produitsFiltres.length} / {produits.length})</h3>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="🔍 Rechercher un produit..." style={{ flex: 1, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #ccc' }} />
-            {recherche && <button onClick={() => setRecherche("")} style={{ padding: '0 15px', background: '#fee2e2', border: 'none', borderRadius: 10, fontSize: 18, cursor: 'pointer' }}>❌</button>}
-          </div>
-        </div>
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+    <h3 style={{ margin: 0 }}>🛒 Mes Produits ({produitsFiltres.length} / {produits.length})</h3>
+    <button onClick={() => setAfficherStock(!afficherStock)} style={{ padding: '6px 12px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold', fontSize: 13 }}>
+      {afficherStock ? '👁️ Cacher' : '👁️ Voir'}
+    </button>
+  </div>
+  <div style={{ display: 'flex', gap: 8 }}>
+    <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="🔍 Rechercher un produit..." style={{ flex: 1, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #ccc' }} />
+    {recherche && <button onClick={() => setRecherche("")} style={{ padding: '0 15px', background: '#fee2e2', border: 'none', borderRadius: 10, fontSize: 18, cursor: 'pointer' }}>❌</button>}
+  </div>
+</div>
 
-        {produits.length === 0 && (
-          <div style={{ background: '#fef9c7', padding: 20, borderRadius: 10, textAlign: 'center', marginBottom: 10 }}>
-            <div style={{ fontSize: 40 }}>🧺</div>
-            <strong>Ta boutique est vide !</strong>
-            <p style={{ fontSize: 14, color: '#666' }}>Ajoute ton premier produit juste au-dessus.</p>
-          </div>
-        )}
+{afficherStock && (
+  <>
+    {produits.length === 0 && (
+      <div style={{ background: '#fef9c7', padding: 20, borderRadius: 10, textAlign: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 40 }}>🧺</div>
+        <strong>Ta boutique est vide !</strong>
+        <p style={{ fontSize: 14, color: '#666' }}>Ajoute ton premier produit juste au-dessus.</p>
+      </div>
+    )}
 
-        {produitsFiltres.map((p) => {
-          const stock = p.stock || 0
-          const idx = p.vraiIndex
-          const qte = getQuantite(idx)
-          const enEdition = editIndex === idx
-          return (
-            <div key={idx} style={{ background: stock <= 0 ? '#e5e7eb' : stock <= 2 ? '#ffedd5' : '#fff', border: stock <= 2 && stock > 0 ? '2px solid #f97316' : '1px solid #e5e7eb', borderRadius: 10, padding: 12, marginBottom: 10, opacity: stock === 0 ? 0.6 : 1 }}>
-              {enEdition ? (
-                <div>
-                  <strong>✏️ Modifier {p.nom}</strong>
-                  <input value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
-                  <input type="number" value={editPrix} onChange={e => setEditPrix(e.target.value)} placeholder="Prix de vente" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
-                  <input type="number" value={editAchat} onChange={e => setEditAchat(e.target.value)} placeholder="Prix d'achat" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
-                  <div style={{ fontSize: 13, color: '#16a34a', marginTop: 6 }}>💚 Bénéfice par vente : {(Number(editPrix) || 0) - (Number(editAchat) || 0)} F</div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <button onClick={sauverEdit} style={{ flex: 1, padding: 10, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ Sauvegarder</button>
-                    <button onClick={() => setEditIndex(null)} style={{ flex: 1, padding: 10, background: '#e5e7eb', border: 'none', borderRadius: 8, cursor: 'pointer' }}>Annuler</button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>
-                      <div style={{ fontSize: 16, fontWeight: 'bold' }}>{p.nom}</div>
-                      <div style={{ fontSize: 12, color: '#666' }}>Vente : {p.prix} F • Achat : {p.achat || 0} F • 💚 +{(p.prix - (p.achat || 0))} F</div>
-                      <div style={{ fontSize: 12, color: stock === 0 ? 'red' : stock < 3 ? 'orange' : 'green', fontWeight: 'bold' }}>
-                        {stock === 0 ? '⛔ RUPTURE' : <>📦 Stock : {stock} {stock <= 2 && stock > 0 ? '⚠️ STOCK BAS' : ''}</>}
-                      </div>
-                      {(!p.achat) && <div style={{ fontSize: 12, color: 'red', fontWeight: 'bold' }}>⚠️ Prix d'achat manquant ! Clique Modifier</div>}
-                    </span>
-                    <strong style={{ fontSize: 16 }}>{p.prix} F</strong>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
-                    <button onClick={() => changerQuantite(idx, -1)} style={{ width: 45, height: 45, fontSize: 22, fontWeight: 'bold', background: '#fee2e2', border: 'none', borderRadius: 10, cursor: 'pointer' }}>−</button>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 20, fontWeight: 'bold', background: '#f8fafc', padding: '8px 0', borderRadius: 10 }}>{qte}</div>
-                    <button onClick={() => changerQuantite(idx, 1)} style={{ width: 45, height: 45, fontSize: 22, fontWeight: 'bold', background: '#dcfce7', border: 'none', borderRadius: 10, cursor: 'pointer' }}>+</button>
-                    <button onClick={() => ajouterAuPanier(p, idx)} disabled={stock === 0} style={{ flex: 1.5, height: 45, background: stock === 0 ? '#9ca3af' : '#16a34a', color: 'white', border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 'bold', cursor: 'pointer' }}>✅ Ajouter {qte > 1 ? `${qte} x ` : ''}{p.nom.split(' ')[0]}</button>
-                  </div>
-                  <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
-                    <button onClick={() => modifierStock(idx, 1)} style={{ flex: 1, background: '#dcfce7', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock +</button>
-                    <button onClick={() => modifierStock(idx, -1)} style={{ flex: 1, background: '#fef9c3', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock −</button>
-                    <button onClick={() => ouvrirEdit(idx)} style={{ flex: 1, background: '#dbeafe', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>✏️ Modifier</button>
-                    <button onClick={() => setProduits(produits.filter((_, i) => i !== idx))} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6 }}>🗑️</button>
-                  </div>
-                </>
-              )}
+    {produitsFiltres.map((p) => {
+      const stock = p.stock || 0
+      const idx = p.vraiIndex
+      const qte = getQuantite(idx)
+      const enEdition = editIndex === idx
+      return (
+        <div key={idx} style={{ background: stock <= 0 ? '#e5e7eb' : stock <= 2 ? '#ffedd5' : '#fff', border: stock <= 2 && stock > 0 ? '2px solid #f97316' : '1px solid #e5e7eb', borderRadius: 10, padding: 12, marginBottom: 10, opacity: stock === 0 ? 0.6 : 1 }}>
+          {enEdition ? (
+            <div>
+              <strong>✏️ Modifier {p.nom}</strong>
+              <input value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
+              <input type="number" value={editPrix} onChange={e => setEditPrix(e.target.value)} placeholder="Prix de vente" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
+              <input type="number" value={editAchat} onChange={e => setEditAchat(e.target.value)} placeholder="Prix d'achat" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginTop: 8 }} />
+              <div style={{ fontSize: 13, color: '#16a34a', marginTop: 6 }}>💚 Bénéfice par vente : {(Number(editPrix) || 0) - (Number(editAchat) || 0)} F</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button onClick={sauverEdit} style={{ flex: 1, padding: 10, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ Sauvegarder</button>
+                <button onClick={() => setEditIndex(null)} style={{ flex: 1, padding: 10, background: '#e5e7eb', border: 'none', borderRadius: 8, cursor: 'pointer' }}>Annuler</button>
+              </div>
             </div>
-          )
-        })}
+          ) : (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>
+                  <div style={{ fontSize: 16, fontWeight: 'bold' }}>{p.nom}</div>
+                  <div style={{ fontSize: 12, color: '#666' }}>Vente : {p.prix} F • Achat : {p.achat || 0} F • 💚 +{(p.prix - (p.achat || 0))} F</div>
+                  <div style={{ fontSize: 12, color: stock === 0 ? 'red' : stock < 3 ? 'orange' : 'green', fontWeight: 'bold' }}>
+                    {stock === 0 ? '⛔ RUPTURE' : <>📦 Stock : {stock} {stock <= 2 && stock > 0 ? '⚠️ STOCK BAS' : ''}</>}
+                  </div>
+                  {(!p.achat) && <div style={{ fontSize: 12, color: 'red', fontWeight: 'bold' }}>⚠️ Prix d'achat manquant ! Clique Modifier</div>}
+                </span>
+                <strong style={{ fontSize: 16 }}>{p.prix} F</strong>
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
+                <button onClick={() => changerQuantite(idx, -1)} style={{ width: 45, height: 45, fontSize: 22, fontWeight: 'bold', background: '#fee2e2', border: 'none', borderRadius: 10, cursor: 'pointer' }}>−</button>
+                <div style={{ flex: 1, textAlign: 'center', fontSize: 20, fontWeight: 'bold', background: '#f8fafc', padding: '8px 0', borderRadius: 10 }}>{qte}</div>
+                <button onClick={() => changerQuantite(idx, 1)} style={{ width: 45, height: 45, fontSize: 22, fontWeight: 'bold', background: '#dcfce7', border: 'none', borderRadius: 10, cursor: 'pointer' }}>+</button>
+                <button onClick={() => ajouterAuPanier(p, idx)} disabled={stock === 0} style={{ flex: 1.5, height: 45, background: stock === 0 ? '#9ca3af' : '#16a34a', color: 'white', border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 'bold', cursor: 'pointer' }}>✅ Ajouter {qte > 1 ? `${qte} x ` : ''}{p.nom.split(' ')[0]}</button>
+              </div>
+              <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
+                <button onClick={() => modifierStock(idx, 1)} style={{ flex: 1, background: '#dcfce7', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock +</button>
+                <button onClick={() => modifierStock(idx, -1)} style={{ flex: 1, background: '#fef9c3', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock −</button>
+                <button onClick={() => ouvrirEdit(idx)} style={{ flex: 1, background: '#dbeafe', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>✏️ Modifier</button>
+                <button onClick={() => setProduits(produits.filter((_, i) => i !== idx))} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6 }}>🗑️</button>
+              </div>
+            </>
+          )}
+        </div>
+      )
+    })}
+  </>
+)}
 
         <div style={{ background: '#f0fdf4', padding: 20, borderRadius: 10, marginTop: 20 }}>
           <h2>🧾 Panier ({panier.length})</h2>
