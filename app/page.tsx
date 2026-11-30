@@ -78,8 +78,9 @@ const [nouveauMdp, setNouveauMdp] = useState('');
 const [nouveauRole, setNouveauRole] = useState('gerant');
 const [monNouveauMdp, setMonNouveauMdp] = useState('');
 const [afficherComptes, setAfficherComptes] = useState(false);
+const [mdpVisible, setMdpVisible] = useState<{[key:string]: boolean}>({});
 
-const chargerComptes = async () => {
+  const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
   if (data && data.length > 0) {
     setComptes(data.map((c: any) => ({
@@ -1123,7 +1124,10 @@ const supprimerCompte = async (c: any) => {
         <div style={{ marginTop: 10 }}>
           {comptes.map(c => (
             <div key={c.id || c.user} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', padding: '8px 10px', borderRadius: 8, marginBottom: 5 }}>
-              <span><b>{c.nomAffiche}</b> • @{c.user} • {c.role === 'patron' ? '👑 Patron' : '👤 Gérant'} • mdp: {c.mdp}</span>
+              <span><b>{c.nomAffiche}</b> • @{c.user} • {c.role === 'patron' ? '👑 Patron' : '👤 Gérant'} • mdp: {mdpVisible[c.id] ? c.mdp : '••••••'}</span>
+<button onClick={() => setMdpVisible({...mdpVisible, [c.id]: !mdpVisible[c.id]})} style={{ background: '#e0f2fe', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold', marginLeft: 6 }}>
+  {mdpVisible[c.id] ? '🙈' : '👁️'}
+</button>
               {c.id !== utilisateur.id && <button onClick={() => supprimerCompte(c)} style={{ background: '#fee2e2', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🗑️</button>}
             </div>
           ))}
