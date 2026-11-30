@@ -558,29 +558,40 @@ ventesPourTop.forEach(v => {
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank')
   }
 
-  const nouvelleJournee = async () => {
-    if (!confirm(`Nouvelle journée ?\n\n✅ Le TOP va rester (depuis le début).\n🗑️ Seules les ventes d'aujourd'hui vont être effacées.\n\nTu confirmes ?`)) return
+  const effacerVentesJour = async () => {
+  setVentes([]); setDepenses([]); setDerniereVente(null)
+  setVentesPatron([])
 
-    setVentes([]); setDepenses([]); setDerniereVente(null)
-    setVentesPatron([])
-
-    try {
-      const debutJour = new Date()
-      debutJour.setHours(0, 0, 0, 0)
-      const { error, count } = await supabase
-        .from('ventes')
-        .delete()
-        .gte('created_at', debutJour.toISOString())
-        .select()
-      console.log('Delete ventes directes:', { error, count })
-      if (error) alert('Erreur suppression Supabase: ' + error.message)
-    } catch (e) {
-      console.log('Erreur nouvelle journée:', e)
-    }
-
-    alert("✅ Nouvelle journée ! Le TOP est gardé.")
+  try {
+    const debutJour = new Date()
+    debutJour.setHours(0, 0, 0, 0)
+    const { error, count } = await supabase
+      .from('ventes')
+      .delete()
+      .gte('created_at', debutJour.toISOString())
+      .select()
+    console.log('Delete ventes directes:', { error, count })
+    if (error) alert('Erreur suppression Supabase: ' + error.message)
+  } catch (e) {
+    console.log('Erreur nouvelle journée:', e)
   }
- 
+}
+
+const nouvelleJournee = async () => {
+  if (!confirm(`Nouvelle journée ?\n\n✅ Le TOP va rester (depuis le début).\n🗑️ Seules les ventes d'aujourd'hui vont être effacées.\n\nTu confirmes ?`)) return
+  await effacerVentesJour()
+  alert("✅ Nouvelle journée ! Le TOP est gardé.")
+}
+
+  const cloturerEtDeconnecter = async () => {
+  if (!confirm(`Clôturer ta caisse ?\n\n🗑️ Tes ventes du jour seront effacées.\n✅ Le TOP sera gardé.\n👤 Le prochain gérant arrivera à 0 F.\n\nTu confirmes ?`)) return
+
+  await effacerVentesJour()
+
+  setCaisseOuverte(null)
+  setUtilisateur(null)
+  setNomLogin(''); setMdpLogin('');
+}
   const creerSauvegarde = () => {
     const data = { produits, ventes, ventesToutTemps, dettes, depenses, commandes, achats, nomBoutique, objectif, date: new Date().toISOString() }
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
@@ -1012,21 +1023,15 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
      <div style={{ background: '#fff7ed', padding: 10, borderRadius: 8, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
   <span>👤 Connecté : <b>{utilisateur.nomAffiche}</b> {caisseOuverte ? `• 🟢 Caisse ouverte` : '• 🔴 Caisse fermée'}</span>
   {caisseOuverte ? (
-    <button onClick={() => { 
-  alert(`Clôture de ${utilisateur.nomAffiche} : ${ventes.reduce((s,v)=>s+v.total,0)} F`); 
-  setVentes([]); 
-  setCaisseOuverte(null); 
-  setUtilisateur(null); 
-  setNomLogin(''); 
-  setMdpLogin(''); 
-}} style={{ background: '#dc2626', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🔴 Clôturer & Déconnexion</button>
-  ) : (
-    <>
-      <button onClick={() => setCaisseOuverte({ nom: utilisateur.nomAffiche, debut: new Date() })} style={{ background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🟢 Ouvrir ma caisse & Monter</button>
-      <button onClick={() => { setUtilisateur(null); setNomLogin(''); setMdpLogin(''); }} style={{ background: '#e5e7eb', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🚪 Déconnexion</button>
-    </>
-  )}
+  <button onClick={cloturerEtDeconnecter} style={{ background: '#dc2626', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🔴 Clôturer & Déconnexion</button>
+) : (
+  <>
+    <button onClick={() => setCaisseOuverte({ nom: utilisateur.nomAffiche, debut: new Date() })} style={{ background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🟢 Ouvrir ma caisse & Monter</button>
+    <button onClick={() => { setUtilisateur(null); setNomLogin(''); setMdpLogin(''); }} style={{ background: '#e5e7eb', border: 'none', borderRadius: 8, padding: '6px 10px', fontWeight: 'bold' }}>🚪 Déconnexion</button>
+  </>
+)}
 </div>
+     
       {/* --- BOUTIQUE TEMPS RÉEL --- */}
       {!boutiqueId ? (
         <div style={{ background: '#fff3cd', padding: 12, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
