@@ -665,8 +665,9 @@ const nouvelleJournee = async () => {
     const nouvelle = Math.max(1, Math.min(99, actuelle + delta))
     setQuantites({ ...quantites, [idx]: nouvelle })
   }
- const ajouterProduit = async () => {
-    if (nomAffiche !== 'Patron') { alert("⛔ Seul le Patron peut ajouter un produit !"); return }
+
+  const ajouterProduit = async () => {
+    if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut ajouter un produit !"); return }
     if (!nouveauNom || !nouveauPrix) return
     
     const nouveauProduitLocal = { 
@@ -722,14 +723,14 @@ const nouvelleJournee = async () => {
       console.log('Mode offline', e)
     }
   }
+
  const ouvrirEdit = (idx: number) => {
-    if (nomAffiche !== 'Patron') { alert("⛔ Seul le Patron peut modifier !"); return }
-    const p = produits[idx]
+    if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut modifier !"); return }
+  const p = produits[idx]
     setEditIndex(idx); setEditNom(p.nom); setEditPrix(String(p.prix)); setEditAchat(String(p.achat || 0))
 }
-
 const sauverEdit = () => {
-    if (nomAffiche !== 'Patron') { alert("⛔ Seul le Patron peut modifier !"); return }
+    if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut modifier !"); return }
     if (editIndex === null) return
     setProduits(produits.map((p, i) => i === editIndex ? { ...p, nom: editNom, prix: Number(editPrix) || 0, achat: Number(editAchat) || 0 } : p))
     setEditIndex(null)
@@ -746,7 +747,7 @@ const ajouterAuPanier = (produit: Produit, idx: number) => {
 }
   
 const modifierStock = (index: number, delta: number) => {
-    if (nomAffiche !== 'Patron') { alert("⛔ Seul le Patron peut toucher au stock !"); return }
+    if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut modifier !"); return }
     setProduits(produits.map((p, i) => { if (i !== index) return p; return { ...p, stock: Math.max(0, (p.stock || 0) + delta) } }))
 }
 const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
