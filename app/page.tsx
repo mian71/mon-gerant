@@ -197,7 +197,9 @@ useEffect(() => {
   useEffect(() => { if (!charge && boutiqueId) localStorage.setItem("boutique-id-mon-gerant", boutiqueId) }, [boutiqueId, charge])
   useEffect(() => { if (!charge && codeBoutique) localStorage.setItem("code-boutique-mon-gerant", codeBoutique) }, [codeBoutique, charge])
   useEffect(() => { if (!charge) localStorage.setItem("role-boutique-mon-gerant", role) }, [role, charge])
-
+  useEffect(() => { if (utilisateur) setRole(utilisateur.role);
+}, [utilisateur]);
+  
   // Ventes en direct - SUPABASE TEMPS REEL
   useEffect(() => {
     if (!boutiqueId) {
@@ -1160,7 +1162,7 @@ const supprimerCompte = async (c: any) => {
 </div>
       ) : (
         <div style={{ background: '#d4edda', padding: 10, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
-          ✅ Connecté à : <b>{codeBoutique}</b> — Rôle : <b>{role}</b><br />
+          ✅ Connecté à : <b>{codeBoutique}</b> — Rôle : <b>{utilisateur.role}</b><br />
           <small>Partage ce code à l'autre téléphone</small>
           <div style={{ background: '#fff', borderRadius: 8, padding: '8px 10px', marginTop: 8, textAlign: 'center' }}>
             <div style={{ fontSize: 12, color: '#666' }}>💰 TOTAL DIRECT AUJOURD'HUI (Patron)</div>
