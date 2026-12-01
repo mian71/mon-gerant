@@ -729,12 +729,51 @@ const nouvelleJournee = async () => {
   const p = produits[idx]
     setEditIndex(idx); setEditNom(p.nom); setEditPrix(String(p.prix)); setEditAchat(String(p.achat || 0))
 }
-const sauverEdit = () => {
+const sauverEdit = async () => {
     if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut modifier !"); return }
     if (editIndex === null) return
-    setProduits(produits.map((p, i) => i === editIndex ? { ...p, nom: editNom, prix: Number(editPrix) || 0, achat: Number(editAchat) || 0 } : p))
+
+    const ancien = produits[editIndex]
+    const nouveauNom = editNom
+    const nouveauPrix = Number(editPrix) || 0
+    const nouvelAchat = Number(editAchat) || 0
+
+    // 1. Affichage immédiat en local
+    setProduits(produits.map((p, i) => i === editIndex ? { ...p, nom: nouveauNom, prix: nouveauPrix, achat: nouvelAchat, prix_vente: nouveauPrix, prix_achat: nouvelAchat } : p))
     setEditIndex(null)
-    alert("✅ Produit corrigé !")
+
+    // 2. Envoi à Supabase
+    if (!boutiqueId || boutiqueId.startsWith('local-')) {
+      alert('Modifié en local seulement, maquis en mode local')
+      return
+    }
+
+    try {
+      let query = supabase.from('produits').update({
+        nom: nouveauNom,
+        prix_vente: nouveauPrix,
+        prix_achat: nouvelAchat,
+      })
+
+      // On cible le bon produit : par id si on l'a, sinon par boutique + ancien nom
+      if (ancien?.id) {
+        query = query.eq('id', ancien.id)
+      } else {
+        query = query.eq('boutique_id', boutiqueId).eq('nom', ancien.nom)
+      }
+
+      const { error } = await query
+
+      if (error) {
+        console.log('Erreur update Supabase:', error.message)
+        alert('Erreur synchro: ' + error.message)
+      } else {
+        console.log('Produit modifié dans Supabase !')
+        alert("✅ Produit corrigé et synchronisé !")
+      }
+    } catch (e) {
+      console.log('Mode offline', e)
+    }
 }
 
 const ajouterAuPanier = (produit: Produit, idx: number) => {
