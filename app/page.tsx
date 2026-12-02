@@ -533,25 +533,38 @@ ventesPourTop.forEach(v => {
   }
 
   const ajouterAchatFournisseur = () => {
-    if (!nomFournisseur.trim()) { alert("Tape le nom du fournisseur ! Ex: Tantie Fatou"); return }
-    if (!produitAchat.trim()) { alert("Choisis ou tape le produit !"); return }
-    if (!qteAchat || Number(qteAchat) <= 0) { alert("Mets la quantité ! Ex: 20"); return }
-    if (!prixAchatFournisseur || Number(prixAchatFournisseur) <= 0) { alert("Mets le prix d'achat ! Ex: 200"); return }
-    const qte = Number(qteAchat); const prixUnit = Number(prixAchatFournisseur); const totalAchat = qte * prixUnit
-    if (!confirm(`Tu confirmes ?\n\n${qte}x ${produitAchat} chez ${nomFournisseur}\nÀ ${prixUnit} F l'unité = ${totalAchat} F\n${fournisseurPaye ? '✅ J\'ai déjà payé' : '📒 Je paierai après'}`)) return
-    const nouveauAchat: AchatFournisseur = { fournisseur: nomFournisseur.trim(), produit: produitAchat.trim(), qte, prixUnitaire: prixUnit, total: totalAchat, date: new Date().toISOString(), paye: fournisseurPaye }
-    setAchats([...achats, nouveauAchat])
-    const idxProd = produits.findIndex(p => p.nom.toLowerCase() === produitAchat.trim().toLowerCase())
-    if (idxProd !== -1) {
-      setProduits(produits.map((p, i) => i === idxProd ? { ...p, stock: (p.stock || 0) + qte, achat: prixUnit } : p))
-    } else {
-      const prixVente = prompt(`Nouveau produit "${produitAchat}" !\nÀ combien tu vas le VENDRE ?`, String(prixUnit + 50))
-      if (prixVente) setProduits([...produits, { nom: produitAchat.trim(), prix: Number(prixVente), stock: qte, achat: prixUnit }])
-    }
-    if (fournisseurPaye) setDepenses([...depenses, { nom: `Achat ${qte}x ${produitAchat} chez ${nomFournisseur.trim()}`, montant: totalAchat, date: new Date().toISOString() }])
-    setNomFournisseur(""); setProduitAchat(""); setQteAchat(""); setPrixAchatFournisseur(""); setFournisseurPaye(true)
-    alert(`✅ Achat enregistré ! Stock de ${produitAchat} +${qte}`)
+  if (!nomFournisseur.trim()) { alert("Tape le nom du fournisseur ! Ex: Tantie Fatou"); return }
+  if (!produitAchat.trim()) { alert("Choisis ou tape le produit !"); return }
+  if (!qteAchat || Number(qteAchat) <= 0) { alert("Mets la quantité ! Ex: 20"); return }
+  if (!prixAchatFournisseur || Number(prixAchatFournisseur) <= 0) { alert("Mets le prix d'achat ! Ex: 200"); return }
+
+  const qte = Number(qteAchat)
+  const prixUnit = Number(prixAchatFournisseur)
+  const totalAchat = qte * prixUnit
+
+  if (!confirm(`Tu confirmes ?\n\n${qte}x ${produitAchat} chez ${nomFournisseur}\nÀ ${prixUnit} F l'unité = ${totalAchat} F\n${fournisseurPaye ? '✅ J\'ai déjà payé' : '📒 Je paierai après'}`)) return
+
+  const nomProd = produitAchat.trim()
+  const nouveauAchat: AchatFournisseur = { fournisseur: nomFournisseur.trim(), produit: nomProd, qte, prixUnitaire: prixUnit, total: totalAchat, date: new Date().toISOString(), paye: fournisseurPaye }
+
+  setAchats(prev => [...prev, nouveauAchat])
+
+  const idxProd = produits.findIndex(p => p.nom.toLowerCase() === nomProd.toLowerCase())
+  if (idxProd !== -1) {
+    setProduits(prev => prev.map((p, i) => i === idxProd ? { ...p, stock: (p.stock || 0) + qte, achat: prixUnit } : p))
+  } else {
+    const prixVenteInput = prompt(`Nouveau produit "${nomProd}" !\nÀ combien tu vas le VENDRE ?`, String(prixUnit + 50))
+    // Si tu annules, on met quand même un prix par défaut, on ne laisse jamais un produit sans création
+    const prixVente = prixVenteInput && Number(prixVenteInput) > 0 ? Number(prixVenteInput) : prixUnit + 50
+    setProduits(prev => [...prev, { nom: nomProd, prix: prixVente, stock: qte, achat: prixUnit }])
   }
+
+  if (fournisseurPaye) setDepenses(prev => [...prev, { nom: `Achat ${qte}x ${nomProd} chez ${nomFournisseur.trim()}`, montant: totalAchat, date: new Date().toISOString() }])
+
+  setNomFournisseur(""); setProduitAchat(""); setQteAchat(""); setPrixAchatFournisseur(""); setFournisseurPaye(true)
+  alert(`✅ Achat enregistré ! Stock de ${nomProd} +${qte}`)
+}
+ 
   const payerFournisseur = (index: number) => {
     const a = achats[index]
     if (!confirm(`Tu as payé ${a.fournisseur} pour ${a.qte}x ${a.produit} = ${a.total} F ?`)) return
