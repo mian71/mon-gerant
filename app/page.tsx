@@ -1475,21 +1475,26 @@ const supprimerCompte = async (c: any) => {
             </div>
           )}
           {achats.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <strong>Historique des achats :</strong>
-              {[...achats].reverse().slice(0, 10).map((a, i) => {
-                const vraiIndex = achats.length - 1 - i
-                return (
-                  <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>
-                      <strong>{a.qte}x {a.produit}</strong> chez {a.fournisseur}<br />
-                      <span style={{ fontSize: 12, color: '#666' }}>{new Date(a.date).toLocaleDateString('fr-FR')} • {a.prixUnitaire} F x {a.qte} = {a.total} F</span><br />
-                      {a.paye ? <span style={{ fontSize: 12, color: '#16a34a', fontWeight: 'bold' }}>✅ Payé</span> : <span style={{ fontSize: 12, color: '#be123c', fontWeight: 'bold' }}>📒 Pas encore payé - Tu dois {a.total} F</span>}
-                    </span>
-                    {!a.paye && <button onClick={() => payerFournisseur(vraiIndex)} style={{ padding: '8px 10px', background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ J'ai payé</button>}
-                  </div>
-                )
-              })}
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+  <strong>Historique des achats :</strong>
+  <button onClick={() => setVoirHistorique(!voirHistorique)} style={{ padding: '6px 10px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer', fontSize: 12 }}>
+    {voirHistorique ? '▲ Cacher' : '▼ Voir'}
+  </button>
+</div>
+
+{voirHistorique && [...achats].reverse().slice(0, 10).map((a, i) => {
+  const vraiIndex = achats.length - 1 - i
+  return (
+    <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <span>
+        <strong>{a.qte}x {a.produit}</strong> chez {a.fournisseur}<br />
+        <span style={{ fontSize: 12, color: '#666' }}>{new Date(a.date).toLocaleDateString('fr-FR')} • {a.prixUnitaire} F x {a.qte} = {a.total} F</span><br />
+        {a.paye ? <span style={{ fontSize: 12, color: '#16a34a', fontWeight: 'bold' }}>✅ Payé</span> : <span style={{ fontSize: 12, color: '#be123c', fontWeight: 'bold' }}>📒 Pas encore payé - Tu dois {a.total} F</span>}
+      </span>
+      {!a.paye && <button onClick={() => payerFournisseur(vraiIndex)} style={{ padding: '8px 10px', background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ J'ai payé</button>}
+    </div>
+  )
+})}
             </div>
           )}
         </div>
