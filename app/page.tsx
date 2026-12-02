@@ -1459,12 +1459,12 @@ const supprimerCompte = async (c: any) => {
           {totalDuFournisseurs > 0 && <p style={{ fontWeight: 'bold', color: '#991b1b' }}>📒 Tu dois encore {totalDuFournisseurs} F à tes fournisseurs</p>}
           {afficherAchats && (
             <div>
-              <input value={nomFournisseur} onChange={e => setNomFournisseur(e.target.value)} placeholder="Fournisseur : Ex: Tantie Fatou, Marché d'Adjamé..." style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-              <input value={produitAchat} onChange={e => setProduitAchat(e.target.value)} placeholder="Produit : Ex: Pâte Maman" list="liste-produits-achat" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <input value={nomFournisseur} onChange={e => setNomFournisseur(e.target.value)} placeholder="Fournisseur : Ex: Tantie Fatou, Marché d'Adjamé..." style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <input value={produitAchat} onChange={e => setProduitAchat(e.target.value)} placeholder="Produit : Ex: Pâte Maman" list="liste-produits-achat" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
               <datalist id="liste-produits-achat">{produits.map((p, i) => <option key={i} value={p.nom} />)}</datalist>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input type="number" value={qteAchat} onChange={e => setQteAchat(e.target.value)} placeholder="Quantité Ex: 20" style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-                <input type="number" value={prixAchatFournisseur} onChange={e => setPrixAchatFournisseur(e.target.value)} placeholder="Prix d'achat / unité Ex: 200" style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+              <input type="number" value={qteAchat} onChange={e => setQteAchat(e.target.value)} placeholder="Quantité Ex: 20" style={{ flex: 1, minWidth: 0, width: 0, boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <input type="number" value={prixAchatFournisseur} onChange={e => setPrixAchatFournisseur(e.target.value)} placeholder="Prix d'achat / unité Ex: 200" style={{ flex: 1, minWidth: 0, width: 0, boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
               </div>
               {qteAchat && prixAchatFournisseur && <p style={{ fontWeight: 'bold', textAlign: 'center' }}>Total à payer : {Number(qteAchat) * Number(prixAchatFournisseur)} F</p>}
               <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
