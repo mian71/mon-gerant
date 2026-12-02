@@ -1308,7 +1308,7 @@ const supprimerCompte = async (c: any) => {
           </div>
           {afficherObjectif && (
             <div style={{ marginTop: 10 }}>
-              <input type="number" value={objectif} onChange={e => setObjectif(e.target.value)} placeholder="Ex: 50000" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc' }} />
+              <input type="number" value={objectif} onChange={e => setObjectif(e.target.value)} placeholder="Ex: 50000" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc' }} />
               <p style={{ fontSize: 12, color: '#666' }}>Combien tu veux vendre aujourd'hui ? C'est toi qui choisis.</p>
             </div>
           )}
@@ -1801,7 +1801,7 @@ const supprimerCompte = async (c: any) => {
           {modePaiement === 'especes' && (
             <>
               <label style={{ display: 'block', marginTop: 15 }}>Client a donné (Espèces) :</label>
-              <input type="number" value={montantDonne} onChange={(e) => setMontantDonne(e.target.value)} placeholder="Ex: 10000" style={{ width: '100%', padding: 12, fontSize: 18, borderRadius: 8, border: '1px solid #ccc', marginTop: 5 }} />
+              <input type="number" value={montantDonne} onChange={(e) => setMontantDonne(e.target.value)} placeholder="Ex: 10000" style={{ width: '100%', boxSizing: 'border-box', padding: 12, fontSize: 18, borderRadius: 8, border: '1px solid #ccc', marginTop: 5 }} />
               {montantDonne && <p style={{ fontSize: 18 }}>{monnaie >= 0 ? `💰 Monnaie : ${monnaie} F` : `⚠️ Il manque ${-monnaie} F`}</p>}
               <button onClick={encaisser} style={{ width: '100%', padding: 15, background: '#16a34a', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10 }}>💵 Encaisser Espèces {total} F</button>
             </>
@@ -1851,8 +1851,8 @@ const supprimerCompte = async (c: any) => {
 
           <div style={{ background: '#ecfeff', padding: 12, borderRadius: 10, marginTop: 15, border: '1px solid #22d3ee' }}>
             <strong>📦 Ou mettre en Commande ?</strong>
-            <p style={{ fontSize: 12, color: '#666', margin: '4px 0' }}>La cliente n'est pas là, elle viendra chercher plus tard.</p>
-            <input value={nomCommande} onChange={e => setNomCommande(e.target.value)} placeholder="Nom de la cliente qui commande... Ex: Awa" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+            <p style={{ fontSize: 12, color: '#666', margin: '4px 0' }}>Le client n'est pas là, il viendra chercher plus tard.</p>
+           <input value={nomCommande} onChange={e => setNomCommande(e.target.value)} placeholder="Nom du client qui commande... Ex: Djo" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
             <button onClick={creerCommande} style={{ width: '100%', padding: 12, background: '#0891b2', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>📦 Mettre en Commande {total} F - {nomCommande || '...'}</button>
           </div>
         </div>
@@ -1921,7 +1921,7 @@ const supprimerCompte = async (c: any) => {
         <button onClick={envoyerSauvegardeWhatsApp} style={{ flex: 1, padding: 8, background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 'bold', cursor: 'pointer' }}>💾 Sauvegarder sur WhatsApp</button>
         <button onClick={copierSauvegarde} style={{ flex: 1, padding: 8, background: '#e5e7eb', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 'bold', cursor: 'pointer' }}>📋 Copier le code</button>
       </div>
-      <textarea value={codeSauvegarde} onChange={e => setCodeSauvegarde(e.target.value)} placeholder="Colle ton code ici..." rows={2} style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid #ccc', marginTop: 6, fontSize: 12 }} />
+      <textarea value={codeSauvegarde} onChange={e => setCodeSauvegarde(e.target.value)} placeholder="Colle ton code ici..." rows={2} style={{ width: '100%', boxSizing: 'border-box', padding: 8, borderRadius: 8, border: '1px solid #ccc', marginTop: 6, fontSize: 12 }} />
       <button onClick={restaurerSauvegarde} style={{ width: '100%', padding: 8, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 'bold', marginTop: 6, cursor: 'pointer' }}>♻️ Restaurer maintenant</button>
     </div>
   )}
