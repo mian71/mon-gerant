@@ -1499,7 +1499,7 @@ const supprimerCompte = async (c: any) => {
   </>
 )}
             </div>
-          )}
+          
         </div>
         <div style={{ background: '#ecfdf5', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #10b981' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
