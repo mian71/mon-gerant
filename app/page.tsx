@@ -1522,8 +1522,8 @@ const supprimerCompte = async (c: any) => {
           <p style={{ fontSize: 13, color: '#666' }}>Écris toi-même ce que tu as dépensé aujourd'hui.</p>
           {afficherDepenses && (
             <div>
-              <input value={nomDepense} onChange={e => setNomDepense(e.target.value)} placeholder="Ex: Transport, Sachets, Loyer..." style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-              <input type="number" value={montantDepense} onChange={e => setMontantDepense(e.target.value)} placeholder="Montant ex: 2000" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <input value={nomDepense} onChange={e => setNomDepense(e.target.value)} placeholder="Ex: Transport, Sachets, Loyer..." style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+              <input type="number" value={montantDepense} onChange={e => setMontantDepense(e.target.value)} placeholder="Montant ex: 2000" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
               <button onClick={ajouterDepense} style={{ width: '100%', padding: 12, background: '#f97316', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>💸 Ajouter cette dépense</button>
             </div>
           )}
@@ -1543,14 +1543,14 @@ const supprimerCompte = async (c: any) => {
 
         <div style={{ background: '#fdf2f8', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #f9a8d4' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>👩🏾‍🤝‍👩🏾 Mes Clientes ({totalClientes})</h3>
+            <h3 style={{ margin: 0 }}>👩🏾‍🤝‍👩🏾 Mes Clients ({totalClientes})</h3>
             <button onClick={() => setAfficherClientes(!afficherClientes)} style={{ padding: '6px 12px', background: '#db2777', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>{afficherClientes ? '🔼 Cacher' : '👀 Voir'}</button>
           </div>
           {meilleureCliente && <p style={{ fontSize: 13, color: '#666', margin: '6px 0 0 0' }}>⭐ Meilleure cliente : <strong>{meilleureCliente.nom}</strong> - {meilleureCliente.totalAchete} F achetés depuis le début</p>}
           {afficherClientes && (
             <div style={{ marginTop: 12 }}>
-              <input value={rechercheCliente} onChange={e => setRechercheCliente(e.target.value)} placeholder="🔍 Chercher une cliente... ex: Awa" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 10 }} />
-              {clientesFiltrees.length === 0 && <p style={{ fontSize: 13, color: '#666' }}>Aucune cliente à crédit pour le moment. Quand tu fais un crédit, la cliente apparaît ici automatiquement.</p>}
+              <input value={rechercheCliente} onChange={e => setRechercheCliente(e.target.value)} placeholder="🔍 Chercher un client... ex: Djo" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 10 }} />
+              {clientesFiltrees.length === 0 && <p style={{ fontSize: 13, color: '#666' }}>Aucun client à crédit pour le moment. Quand tu fais un crédit, le client apparaît ici automatiquement.</p>}
               {clientesFiltrees.map((c, i) => (
                 <div key={i} style={{ background: 'white', padding: 12, borderRadius: 8, marginBottom: 8, border: c.totalDu > 0 ? '1px solid #fda4af' : '1px solid #bbf7d0' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -1659,10 +1659,10 @@ const supprimerCompte = async (c: any) => {
         <div style={{ background: '#eff6ff', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #2563eb' }}>
           <h3 style={{ marginTop: 0 }}>➕ Ajouter un produit</h3>
           <p style={{ fontSize: 13, color: '#666', marginTop: 0 }}>C'est toi qui crée ta boutique.</p>
-          <input value={nouveauNom} onChange={e => setNouveauNom(e.target.value)} placeholder="Nom du produit ex: Pâte Maman" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-          <input type="number" value={nouveauPrix} onChange={e => setNouveauPrix(e.target.value)} placeholder="Prix de vente ex: 250" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-          <input type="number" value={nouvelAchat} onChange={e => setNouvelAchat(e.target.value)} placeholder="Prix d'achat ex: 200" style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-          <input placeholder="Stock ex: 20" type="number" value={nouveauStock} onChange={e => setNouveauStock(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+          <input value={nouveauNom} onChange={e => setNouveauNom(e.target.value)} placeholder="Nom du produit ex: Pâte Maman" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+          <input type="number" value={nouveauPrix} onChange={e => setNouveauPrix(e.target.value)} placeholder="Prix de vente ex: 250" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+          <input type="number" value={nouvelAchat} onChange={e => setNouvelAchat(e.target.value)} placeholder="Prix d'achat ex: 200" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+          <input placeholder="Stock ex: 20" type="number" value={nouveauStock} onChange={e => setNouveauStock(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
           <button onClick={ajouterProduit} style={{ width: '100%', padding: 12, background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>➕ Ajouter à ma boutique</button>
         </div>
 
