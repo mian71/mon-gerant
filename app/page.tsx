@@ -79,6 +79,7 @@ const [nouveauRole, setNouveauRole] = useState('gerant');
 const [monNouveauMdp, setMonNouveauMdp] = useState('');
 const [afficherComptes, setAfficherComptes] = useState(false);
 const [mdpVisible, setMdpVisible] = useState<{[key:string]: boolean}>({});
+const [voirHistorique, setVoirHistorique] = useState(false)
 
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
