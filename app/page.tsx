@@ -581,7 +581,7 @@ ventesPourTop.forEach(v => {
 
   setAchats(prev => [...prev, nouveauAchat])
 
-  // --- SAUVE DANS SUPABASE ---
+  // --- SAUVE ACHAT DANS SUPABASE ---
   if (boutiqueId && !boutiqueId.startsWith('local-')) {
     const { data, error } = await supabase.from('achats').insert([{
       boutique_id: boutiqueId,
@@ -593,21 +593,44 @@ ventesPourTop.forEach(v => {
       date: new Date().toISOString(),
       paye: fournisseurPaye
     }]).select().single()
-
     if (error) console.log('Erreur supabase achats:', error)
-    if (data) {
-      setAchats(prev => prev.map(a => a === nouveauAchat ? { ...nouveauAchat, id: data.id } : a))
-    }
+    if (data) setAchats(prev => prev.map(a => a === nouveauAchat ? { ...nouveauAchat, id: data.id } : a))
   }
-  // --- FIN SUPABASE ---
 
+  // --- MISE À JOUR PRODUITS : APP + SUPABASE ---
   const idxProd = produits.findIndex(p => p.nom.toLowerCase() === nomProd.toLowerCase())
   if (idxProd !== -1) {
-    setProduits(prev => prev.map((p, i) => i === idxProd ? { ...p, stock: (p.stock || 0) + qte, achat: prixUnit } : p))
+    // 1) PRODUIT EXISTANT : stock + qte
+    const ancien = produits[idxProd]
+    const nouveauStock = (ancien.stock || 0) + qte
+    setProduits(prev => prev.map((p, i) => i === idxProd ? { ...p, stock: nouveauStock, achat: prixUnit } : p))
+
+    // Supabase : update stock
+    if (boutiqueId && !boutiqueId.startsWith('local-')) {
+      const { error } = await supabase.from('produits')
+        .update({ stock: nouveauStock, achat: prixUnit })
+        .eq('boutique_id', boutiqueId)
+        .eq('nom', ancien.nom) // on utilise le nom exact qui est déjà en base
+      if (error) console.log('Erreur update produit supabase:', error)
+    }
+
   } else {
+    // 2) NOUVEAU PRODUIT : création
     const prixVenteInput = prompt(`Nouveau produit "${nomProd}" !\nÀ combien tu vas le VENDRE ?`, String(prixUnit + 50))
     const prixVente = prixVenteInput && Number(prixVenteInput) > 0 ? Number(prixVenteInput) : prixUnit + 50
     setProduits(prev => [...prev, { nom: nomProd, prix: prixVente, stock: qte, achat: prixUnit }])
+
+    // Supabase : insert nouveau produit
+    if (boutiqueId && !boutiqueId.startsWith('local-')) {
+      const { error } = await supabase.from('produits').insert([{
+        boutique_id: boutiqueId,
+        nom: nomProd,
+        prix: prixVente,
+        stock: qte,
+        achat: prixUnit
+      }])
+      if (error) console.log('Erreur insert produit supabase:', error)
+    }
   }
 
   if (fournisseurPaye) setDepenses(prev => [...prev, { nom: `Achat ${qte}x ${nomProd} chez ${nomFournisseur.trim()}`, montant: totalAchat, date: new Date().toISOString() }])
