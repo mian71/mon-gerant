@@ -611,7 +611,7 @@ ventesPourTop.forEach(v => {
         .update({ stock: nouveauStock, achat: prixUnit })
         .eq('boutique_id', boutiqueId)
         .eq('nom', ancien.nom) // on utilise le nom exact qui est déjà en base
-      if (error) console.log('Erreur update produit supabase:', error)
+      if (error) alert('Erreur UPDATE produit: ' + JSON.stringify(error))
     }
 
   } else {
@@ -629,7 +629,7 @@ ventesPourTop.forEach(v => {
         stock: qte,
         achat: prixUnit
       }])
-      if (error) console.log('Erreur insert produit supabase:', error)
+      if (error) alert('Erreur INSERT produit: ' + JSON.stringify(error))
     }
   }
 
