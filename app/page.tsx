@@ -10,7 +10,16 @@ type Vente = { items: string, total: number, date?: string, benefice?: number, d
 type Dette = { client: string, items: string, total: number, date: string, benefice: number, panierDetail: Produit[], totalOrigine?: number, dejaPaye?: number }
 type Depense = { nom: string, montant: number, date: string }
 type Commande = { client: string, items: string, total: number, date: string, benefice: number, detail: { nom: string, qte: number, prix: number }[], panierDetail: Produit[], remise?: number }
-type AchatFournisseur = { fournisseur: string, produit: string, qte: number, prixUnitaire: number, total: number, date: string, paye: boolean }
+type AchatFournisseur = {
+  id?: string
+  fournisseur: string
+  produit: string
+  qte: number
+  prixUnitaire: number
+  total: number
+  date: string
+  paye: boolean
+}
 
 export default function Home() {
   const [produits, setProduits] = useState<Produit[]>([])
@@ -155,6 +164,28 @@ useEffect(() => {
     }
   }
   chargerProduits()
+}, [boutiqueId])
+
+  useEffect(() => {
+  if (!boutiqueId) return
+  if (boutiqueId.startsWith('local-')) return
+
+  const chargerAchats = async () => {
+    const { data } = await supabase.from('achats').select('*').eq('boutique_id', boutiqueId).order('date', { ascending: true })
+    if (data) {
+      setAchats(data.map((a: any) => ({
+        id: a.id,
+        fournisseur: a.fournisseur,
+        produit: a.produit,
+        qte: a.qte,
+        prixUnitaire: a.prix_unitaire,
+        total: a.total,
+        date: a.date,
+        paye: a.paye
+      })))
+    }
+  }
+  chargerAchats()
 }, [boutiqueId])
   
   useEffect(() => {
@@ -533,7 +564,7 @@ ventesPourTop.forEach(v => {
     alert(`✅ Inventaire validé ! ${corrections.length} produit(s) corrigé(s).`)
   }
 
-  const ajouterAchatFournisseur = () => {
+  const ajouterAchatFournisseur = async () => {
   if (!nomFournisseur.trim()) { alert("Tape le nom du fournisseur ! Ex: Tantie Fatou"); return }
   if (!produitAchat.trim()) { alert("Choisis ou tape le produit !"); return }
   if (!qteAchat || Number(qteAchat) <= 0) { alert("Mets la quantité ! Ex: 20"); return }
@@ -550,12 +581,31 @@ ventesPourTop.forEach(v => {
 
   setAchats(prev => [...prev, nouveauAchat])
 
+  // --- SAUVE DANS SUPABASE ---
+  if (boutiqueId && !boutiqueId.startsWith('local-')) {
+    const { data, error } = await supabase.from('achats').insert([{
+      boutique_id: boutiqueId,
+      fournisseur: nomFournisseur.trim(),
+      produit: nomProd,
+      qte,
+      prix_unitaire: prixUnit,
+      total: totalAchat,
+      date: new Date().toISOString(),
+      paye: fournisseurPaye
+    }]).select().single()
+
+    if (error) console.log('Erreur supabase achats:', error)
+    if (data) {
+      setAchats(prev => prev.map(a => a === nouveauAchat ? { ...nouveauAchat, id: data.id } : a))
+    }
+  }
+  // --- FIN SUPABASE ---
+
   const idxProd = produits.findIndex(p => p.nom.toLowerCase() === nomProd.toLowerCase())
   if (idxProd !== -1) {
     setProduits(prev => prev.map((p, i) => i === idxProd ? { ...p, stock: (p.stock || 0) + qte, achat: prixUnit } : p))
   } else {
     const prixVenteInput = prompt(`Nouveau produit "${nomProd}" !\nÀ combien tu vas le VENDRE ?`, String(prixUnit + 50))
-    // Si tu annules, on met quand même un prix par défaut, on ne laisse jamais un produit sans création
     const prixVente = prixVenteInput && Number(prixVenteInput) > 0 ? Number(prixVenteInput) : prixUnit + 50
     setProduits(prev => [...prev, { nom: nomProd, prix: prixVente, stock: qte, achat: prixUnit }])
   }
