@@ -599,37 +599,48 @@ ventesPourTop.forEach(v => {
 
   // --- MISE À JOUR PRODUITS : APP + SUPABASE ---
   const idxProd = produits.findIndex(p => p.nom.toLowerCase() === nomProd.toLowerCase())
+  let nouveauStock = qte
+  let prixVenteFinal = prixUnit + 50
+
   if (idxProd !== -1) {
-    // 1) PRODUIT EXISTANT : stock + qte
+    // 1) PRODUIT EXISTANT : stock + qte dans l'App
     const ancien = produits[idxProd]
-    const nouveauStock = (ancien.stock || 0) + qte
+    nouveauStock = (ancien.stock || 0) + qte
+    prixVenteFinal = ancien.prix
     setProduits(prev => prev.map((p, i) => i === idxProd ? { ...p, stock: nouveauStock, achat: prixUnit } : p))
-
-    // Supabase : update stock
-    if (boutiqueId && !boutiqueId.startsWith('local-')) {
-      const { error } = await supabase.from('produits')
-        .update({ stock: nouveauStock, achat: prixUnit })
-        .eq('boutique_id', boutiqueId)
-        .eq('nom', ancien.nom) // on utilise le nom exact qui est déjà en base
-      if (error) alert('Erreur UPDATE produit: ' + JSON.stringify(error))
-    }
-
   } else {
-    // 2) NOUVEAU PRODUIT : création
+    // 2) NOUVEAU PRODUIT : création dans l'App
     const prixVenteInput = prompt(`Nouveau produit "${nomProd}" !\nÀ combien tu vas le VENDRE ?`, String(prixUnit + 50))
-    const prixVente = prixVenteInput && Number(prixVenteInput) > 0 ? Number(prixVenteInput) : prixUnit + 50
-    setProduits(prev => [...prev, { nom: nomProd, prix: prixVente, stock: qte, achat: prixUnit }])
+    prixVenteFinal = prixVenteInput && Number(prixVenteInput) > 0 ? Number(prixVenteInput) : prixUnit + 50
+    setProduits(prev => [...prev, { nom: nomProd, prix: prixVenteFinal, stock: qte, achat: prixUnit }])
+  }
 
-    // Supabase : insert nouveau produit
-    if (boutiqueId && !boutiqueId.startsWith('local-')) {
+  // Supabase : on cherche d'abord, puis update par ID ou insert
+  if (boutiqueId && !boutiqueId.startsWith('local-')) {
+    const { data: existant, error: errSelect } = await supabase.from('produits')
+      .select('id, stock')
+      .eq('boutique_id', boutiqueId)
+      .ilike('nom', nomProd)
+      .maybeSingle()
+
+    if (errSelect) alert('Erreur SELECT produit: ' + JSON.stringify(errSelect))
+
+    if (existant) {
+      const { error } = await supabase.from('produits')
+        .update({ stock: nouveauStock, achat: prixUnit, prix: prixVenteFinal })
+        .eq('id', existant.id)
+      if (error) alert('Erreur UPDATE par ID: ' + JSON.stringify(error))
+      else console.log('✅ Produit existant mis à jour Supabase, nouveau stock:', nouveauStock)
+    } else {
       const { error } = await supabase.from('produits').insert([{
         boutique_id: boutiqueId,
         nom: nomProd,
-        prix: prixVente,
-        stock: qte,
+        prix: prixVenteFinal,
+        stock: nouveauStock,
         achat: prixUnit
       }])
       if (error) alert('Erreur INSERT produit: ' + JSON.stringify(error))
+      else console.log('✅ Nouveau produit créé Supabase')
     }
   }
 
