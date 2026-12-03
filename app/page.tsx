@@ -616,11 +616,18 @@ ventesPourTop.forEach(v => {
   alert(`✅ Achat enregistré ! Stock de ${nomProd} +${qte}`)
 }
  
-  const payerFournisseur = (index: number) => {
+  const payerFournisseur = async (index: number) => {
     const a = achats[index]
     if (!confirm(`Tu as payé ${a.fournisseur} pour ${a.qte}x ${a.produit} = ${a.total} F ?`)) return
     setAchats(achats.map((x, i) => i === index ? { ...x, paye: true } : x))
     setDepenses([...depenses, { nom: `Paiement fournisseur ${a.fournisseur} - ${a.qte}x ${a.produit}`, montant: a.total, date: new Date().toISOString() }])
+
+    // --- UPDATE DANS SUPABASE ---
+    if (a.id && boutiqueId && !boutiqueId.startsWith('local-')) {
+      const { error } = await supabase.from('achats').update({ paye: true }).eq('id', a.id)
+      if (error) console.log('Erreur paye fournisseur:', error)
+    }
+    // --- FIN SUPABASE ---
   }
 
   const envoyerRecu = (vente: Vente) => {
