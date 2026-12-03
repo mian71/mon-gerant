@@ -627,18 +627,17 @@ ventesPourTop.forEach(v => {
 
     if (existant) {
       const { error } = await supabase.from('produits')
-        .update({ stock: nouveauStock, achat: prixUnit, prix: prixVenteFinal })
+        .update({ stock: nouveauStock, prix: prixVenteFinal })
         .eq('id', existant.id)
       if (error) alert('Erreur UPDATE par ID: ' + JSON.stringify(error))
       else console.log('✅ Produit existant mis à jour Supabase, nouveau stock:', nouveauStock)
     } else {
       const { error } = await supabase.from('produits').insert([{
-        boutique_id: boutiqueId,
-        nom: nomProd,
-        prix: prixVenteFinal,
-        stock: nouveauStock,
-        achat: prixUnit
-      }])
+  boutique_id: boutiqueId,
+  nom: nomProd,
+  prix: prixVenteFinal,
+  stock: nouveauStock
+}])
       if (error) alert('Erreur INSERT produit: ' + JSON.stringify(error))
       else console.log('✅ Nouveau produit créé Supabase')
     }
