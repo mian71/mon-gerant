@@ -542,10 +542,43 @@ ventesPourTop.forEach(v => {
   const beneficeToutTemps = calculerBenefice(ventesPourTop) - ventesPourTop.reduce((a, v) => a + (v.remise || 0), 0)
   const totalVenduToutTemps = ventesPourTop.reduce((a, v) => a + (v.total || 0), 0)
  
-  const ajouterDepense = () => {
+  const ajouterDepense = async () => {
     if (!nomDepense || !montantDepense) { alert("Mets le nom et le montant ! Ex: Transport - 2000"); return }
-    setDepenses([...depenses, { nom: nomDepense, montant: Number(montantDepense), date: new Date().toISOString() }])
+
+    const nouvelleDepense = { 
+      nom: nomDepense, 
+      montant: Number(montantDepense), 
+      date: new Date().toISOString() 
+    }
+
+    // === ENVOIE À SUPABASE - table depenses ===
+    const idBoutique = boutiqueId || (typeof boutique !== 'undefined' && boutique?.id) || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
+
+    if (idBoutique && !idBoutique.startsWith('local-')) {
+      const { error } = await supabase
+        .from('depenses')
+        .insert([{
+          boutique_id: idBoutique,
+          montant: Number(montantDepense),
+          motif: nomDepense,
+          categorie: nomDepense, // on met le nom aussi en categorie pour l'instant
+          date: nouvelleDepense.date,
+          vendeur: utilisateur?.nomAffiche || 'Gérant',
+        }])
+
+      if (error) {
+        alert('ERREUR DEPENSE: ' + error.message)
+        console.log(error)
+        return
+      }
+      console.log('✅ Depense syncée Supabase:', nomDepense, montantDepense)
+    } else {
+      console.log('⚠️ Depense en local seulement, pas de boutiqueId:', idBoutique)
+    }
+
+    setDepenses([...depenses, nouvelleDepense])
     setNomDepense(""); setMontantDepense("")
+    alert(`✅ Dépense enregistrée : ${nomDepense} - ${montantDepense} F`)
   }
 
   const validerInventaire = () => {
