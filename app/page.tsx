@@ -901,14 +901,28 @@ const modifierStock = (index: number, delta: number) => {
   const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
 
   // --- Synchro stock Supabase après une vente ---
-const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
-  if (!boutiqueId || boutiqueId.startsWith('local-')) return
+const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueParam?: string) => {
+  const idAUtiliser = idBoutiqueParam || boutiqueId
+  if (!idAUtiliser || idAUtiliser.startsWith('local-')) {
+    console.log('❌ Sync annulée, pas de boutiqueId:', idAUtiliser)
+    alert('Sync annulée, pas de boutiqueId. idBoutique=' + idAUtiliser)
+    return
+  }
+  console.log('🔄 Sync stock vente, boutique:', idAUtiliser)
   for (const p of produitsApresVente) {
-    const { error } = await supabase.from('produits')
-      .update({ stock: p.stock })
-      .eq('boutique_id', boutiqueId)
-      .eq('nom', p.nom)
-    if (error) console.log('Erreur sync stock vente', p.nom, error)
+    let query = supabase.from('produits').update({ stock: p.stock })
+    if ((p as any).id) {
+      query = query.eq('id', (p as any).id)
+    } else {
+      query = query.eq('boutique_id', idAUtiliser).ilike('nom', p.nom)
+    }
+    const { error } = await query
+    if (error) {
+      console.log('❌ Erreur sync', p.nom, error)
+      alert('Erreur sync stock ' + p.nom + ': ' + JSON.stringify(error))
+    } else {
+      console.log('✅ Stock syncé', p.nom, '->', p.stock)
+    }
   }
 }
   const creerCommande = () => {
@@ -967,7 +981,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
     setVentes([...ventes, v]); setVentesToutTemps([...ventesToutTemps, v]); setDerniereVente(v)
     const nouveauxProduits = produits.map(prod => { const vendu = cmd.panierDetail.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
     setProduits(nouveauxProduits)
-    await syncStockVenteSupabase(nouveauxProduits)
+    await syncStockVenteSupabase(nouveauxProduits,boutiqueId)
     setCommandes(commandes.filter((_, i) => i !== index))
     alert(`✅ Commande de ${cmd.client} encaissée : ${cmd.total} F en ${labelPaiement(paiementChoisi)}`)
   }
@@ -1090,7 +1104,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
       if (!nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
       const nouvelleDette = { client: nomClient.trim(), items: detail, total, date: new Date().toISOString(), benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0 }
       setDettes([...dettes, nouvelleDette])
-      const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
+      const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
       setPanier([]); setNomClient(""); setModePaiement('especes'); setRemise("")
       setDerniereVente({ items: detail, total, date: new Date().toISOString(), benefice, detail: detailPrix, paiement: 'credit', remise: montantRemiseClamp })
       alert(`📒 Crédit enregistré : ${nomClient} doit ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F)` : ''}`); return
@@ -1100,7 +1114,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
     setVentes([...ventes, nouvelleVente])
     setVentesToutTemps([...ventesToutTemps, nouvelleVente])
     setDerniereVente(nouvelleVente)
-    const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
+    const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
   }
   const payerDette = (index: number) => {
