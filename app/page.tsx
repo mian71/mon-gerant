@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { supabase } from '@/lib/supabase'
 
 
-type Produit = { nom: string, prix: number, stock: number, achat?: number }
+type Produit = { id?: string, nom: string, prix: number, stock: number, achat?: number }
 type Vente = { items: string, total: number, date?: string, benefice?: number, detail?: { nom: string, qte: number, prix: number }[], paiement?: string, remise?: number }
 type Dette = { client: string, items: string, total: number, date: string, benefice: number, panierDetail: Produit[], totalOrigine?: number, dejaPaye?: number }
 type Depense = { nom: string, montant: number, date: string }
@@ -300,22 +300,23 @@ useEffect(() => {
     alert(`Boutique créée ! Code : ${code} - Partage-le à ton équipe`)
   }
     const chargerProduitsDepuisSupabase = async (idBoutique: string) => {
-    const { data, error } = await supabase
-      .from('produits')
-      .select('*')
-      .eq('boutique_id', idBoutique)
-    if (error) { console.log('Erreur chargement produits', error); return }
-    if (data && data.length > 0) {
-      const produitsCharges = data.map((p: any) => ({
-        nom: p.nom,
-        prix: p.prix_vente,
-        achat: p.prix_achat,
-        stock: p.stock
-      }))
-      setProduits(produitsCharges)
-      alert(`✅ ${produitsCharges.length} produits récupérés !`)
-    }
+  const { data, error } = await supabase
+    .from('produits')
+    .select('*')
+    .eq('boutique_id', idBoutique)
+  if (error) { console.log('Erreur chargement produits', error); return }
+  if (data && data.length > 0) {
+    const produitsCharges = data.map((p: any) => ({
+      id: p.id,
+      nom: p.nom,
+      prix: p.prix_vente,
+      achat: p.prix_achat,
+      stock: p.stock
+    }))
+    setProduits(produitsCharges)
+    alert(`✅ ${produitsCharges.length} produits récupérés !`)
   }
+}
 
 const chargerVentes = async (idBoutique) => {
   const { data, error } = await supabase
@@ -896,8 +897,20 @@ const modifierStock = (index: number, delta: number) => {
     if (utilisateur?.role !== 'patron') { alert("⛔ Seul le Patron peut modifier !"); return }
     setProduits(produits.map((p, i) => { if (i !== index) return p; return { ...p, stock: Math.max(0, (p.stock || 0) + delta) } }))
 }
-const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
 
+  const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
+
+  // --- Synchro stock Supabase après une vente ---
+const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
+  if (!boutiqueId || boutiqueId.startsWith('local-')) return
+  for (const p of produitsApresVente) {
+    const { error } = await supabase.from('produits')
+      .update({ stock: p.stock })
+      .eq('boutique_id', boutiqueId)
+      .eq('nom', p.nom)
+    if (error) console.log('Erreur sync stock vente', p.nom, error)
+  }
+}
   const creerCommande = () => {
     if (caisseFermeePourVente()) return
     if (panier.length === 0) { alert("Ton panier est vide !"); return }
@@ -917,7 +930,19 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setPanier([]); setNomCommande(""); setModePaiement('especes'); setRemise("")
     alert(`📦 Commande enregistrée pour ${nomCommande} : ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F incluse)` : ''}\n\nLe stock n'a PAS encore diminué.`)
   }
- const encaisserCommande = (index: number) => {
+ 
+  const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
+  if (!boutiqueId || boutiqueId.startsWith('local-')) return
+  for (const p of produitsApresVente) {
+    const { error } = await supabase.from('produits')
+      .update({ stock: p.stock })
+      .eq('boutique_id', boutiqueId)
+      .eq('nom', p.nom)
+    if (error) console.log('Erreur sync stock vente', p.nom, error)
+  }
+}
+  
+  const encaisserCommande = async (index: number) => {
     if (caisseFermeePourVente()) return
     const cmd = commandes[index]
     for (const d of cmd.detail) {
@@ -932,6 +957,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
       setDettes([...dettes, nouvelleDette])
       const nouveauxProduits = produits.map(prod => { const vendu = cmd.panierDetail.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
       setProduits(nouveauxProduits)
+      await syncStockVenteSupabase(nouveauxProduits)
       setCommandes(commandes.filter((_, i) => i !== index))
       setDerniereVente({ items: cmd.items, total: cmd.total, date: new Date().toISOString(), benefice: cmd.benefice, detail: cmd.detail, paiement: 'credit', remise: cmd.remise })
       alert(`📒 Commande de ${cmd.client} transformée en Crédit : ${cmd.total} F`)
@@ -941,6 +967,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setVentes([...ventes, v]); setVentesToutTemps([...ventesToutTemps, v]); setDerniereVente(v)
     const nouveauxProduits = produits.map(prod => { const vendu = cmd.panierDetail.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
     setProduits(nouveauxProduits)
+    await syncStockVenteSupabase(nouveauxProduits)
     setCommandes(commandes.filter((_, i) => i !== index))
     alert(`✅ Commande de ${cmd.client} encaissée : ${cmd.total} F en ${labelPaiement(paiementChoisi)}`)
   }
@@ -1005,7 +1032,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setVentes([...ventes, ...nouvellesVentes])
     setVentesToutTemps([...ventesToutTemps, ...nouvellesVentes])
     setDerniereVente(nouvellesVentes[0])
-    setProduits(retirerStockPanier())
+    const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
     setMixteEspeces(""); setMixteWave(""); setMixteOrange("")
     const resume = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
@@ -1063,7 +1090,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
       if (!nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
       const nouvelleDette = { client: nomClient.trim(), items: detail, total, date: new Date().toISOString(), benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0 }
       setDettes([...dettes, nouvelleDette])
-      setProduits(retirerStockPanier())
+      const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
       setPanier([]); setNomClient(""); setModePaiement('especes'); setRemise("")
       setDerniereVente({ items: detail, total, date: new Date().toISOString(), benefice, detail: detailPrix, paiement: 'credit', remise: montantRemiseClamp })
       alert(`📒 Crédit enregistré : ${nomClient} doit ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F)` : ''}`); return
@@ -1073,7 +1100,7 @@ const retirerStockPanier = () => produits.map(prod => { const vendu = panier.fil
     setVentes([...ventes, nouvelleVente])
     setVentesToutTemps([...ventesToutTemps, nouvelleVente])
     setDerniereVente(nouvelleVente)
-    setProduits(retirerStockPanier())
+    const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
   }
   const payerDette = (index: number) => {
