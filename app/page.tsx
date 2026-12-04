@@ -945,17 +945,6 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     alert(`📦 Commande enregistrée pour ${nomCommande} : ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F incluse)` : ''}\n\nLe stock n'a PAS encore diminué.`)
   }
  
-  const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
-  if (!boutiqueId || boutiqueId.startsWith('local-')) return
-  for (const p of produitsApresVente) {
-    const { error } = await supabase.from('produits')
-      .update({ stock: p.stock })
-      .eq('boutique_id', boutiqueId)
-      .eq('nom', p.nom)
-    if (error) console.log('Erreur sync stock vente', p.nom, error)
-  }
-}
-  
   const encaisserCommande = async (index: number) => {
     if (caisseFermeePourVente()) return
     const cmd = commandes[index]
@@ -971,7 +960,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       setDettes([...dettes, nouvelleDette])
       const nouveauxProduits = produits.map(prod => { const vendu = cmd.panierDetail.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
       setProduits(nouveauxProduits)
-      await syncStockVenteSupabase(nouveauxProduits)
+      await syncStockVenteSupabase(nouveauxProduits,boutiqueId)
       setCommandes(commandes.filter((_, i) => i !== index))
       setDerniereVente({ items: cmd.items, total: cmd.total, date: new Date().toISOString(), benefice: cmd.benefice, detail: cmd.detail, paiement: 'credit', remise: cmd.remise })
       alert(`📒 Commande de ${cmd.client} transformée en Crédit : ${cmd.total} F`)
