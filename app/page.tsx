@@ -1046,7 +1046,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     setVentes([...ventes, ...nouvellesVentes])
     setVentesToutTemps([...ventesToutTemps, ...nouvellesVentes])
     setDerniereVente(nouvellesVentes[0])
-    const nouveaux = retirerStockPanier()setProduits(nouveaux)await syncStockVenteSupabase(nouveaux)
+    const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
     setMixteEspeces(""); setMixteWave(""); setMixteOrange("")
     const resume = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
