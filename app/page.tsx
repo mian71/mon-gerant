@@ -901,7 +901,7 @@ const modifierStock = (index: number, delta: number) => {
   const retirerStockPanier = () => produits.map(prod => { const vendu = panier.filter(p => p.nom === prod.nom).length; return { ...prod, stock: prod.stock - vendu } })
 
   // --- Synchro stock Supabase après une vente ---
-const syncStockVenteSupabase = async (produitsApresVente: Produit[]) => {
+const syncStockVenteSupabase = async (produitsApresVente: produits[]) => {
   if (!boutiqueId || boutiqueId.startsWith('local-')) return
   for (const p of produitsApresVente) {
     const { error } = await supabase.from('produits')
