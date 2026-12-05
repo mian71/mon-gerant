@@ -424,9 +424,15 @@ useEffect(() => {
   const totalCommandes = commandes.reduce((a, c) => a + c.total, 0)
   const totalRemisesJour = ventes.reduce((a, v) => a + (v.remise || 0), 0)
   const totalAchatsJour = achats.filter(a => { const d = new Date(a.date); const auj = new Date(); return d.toDateString() === auj.toDateString() }).reduce((s, a) => s + a.total, 0)
-  const depensesDuJour = depenses.filter((d: any) => 
-  new Date(d.date).toDateString() === new Date().toDateString()
-)
+  const aujourdhuiStr = new Date().toLocaleDateString('en-CA') // 2026-12-05 en local
+  const depensesDuJour = depenses.filter((d: any) => {
+  if (!d.date) return false
+  // On prend juste YYYY-MM-DD, sans l'heure UTC qui fausse tout
+  const dateDepense = new Date(d.date).toLocaleDateString('en-CA')
+  return dateDepense === aujourdhuiStr
+})
+
+const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + Number(d.montant || 0), 0)
 const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + Number(d.montant || 0), 0)
   const totalDuFournisseurs = achats.filter(a => !a.paye).reduce((s, a) => s + a.total, 0)
   const coutPanier = panier.reduce((s, p) => s + (p.achat || 0), 0)
