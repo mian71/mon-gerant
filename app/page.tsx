@@ -351,6 +351,31 @@ const chargerVentes = async (idBoutique) => {
   setVentesToutTemps(ventesPropres)
 }
 
+ // ===== CHARGER LES DEPENSES DEPUIS SUPABASE =====
+useEffect(() => {
+  const chargerDepenses = async () => {
+    const { data, error } = await supabase
+      .from('depenses')
+      .select('*')
+      .order('date', { ascending: false })
+
+    if (error) {
+      console.log("Erreur chargement depenses:", error)
+      return
+    }
+    console.log("Depenses chargées:", data)
+    // On sécurise le format pour coller à ton type Depense
+    const propres = (data || []).map((d: any) => ({
+      nom: d.nom || d.motif || d.categorie || 'Dépense',
+      montant: Number(d.montant || 0),
+      date: d.date || d.created_at || new Date().toISOString()
+    }))
+    setDepenses(propres)
+  }
+
+  chargerDepenses()
+}, [])
+  
   const rejoindreBoutique = async () => {
     const codeSaisi = prompt('Entre le code du maquis ?')
     if (!codeSaisi) return
@@ -1675,7 +1700,7 @@ const supprimerCompte = async (c: any) => {
 )}
 
 {/* ===== HISTORIQUE DEPENSES - VISIBLE POUR TOUT LE MONDE ===== */}
-{depenses.length > 0 && (
+    {depenses.length > 0 && (
   <>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
       <strong>Historique des dépenses : <span style={{ color: '#ea580c' }}>{totalDepensesJour.toLocaleString()} F aujourd'hui</span></strong>
@@ -1684,17 +1709,15 @@ const supprimerCompte = async (c: any) => {
       </button>
     </div>
 
-    {voirDepensesHistorique && [...depenses].reverse().slice(0, 10).map((d, i) => {
-      return (
-        <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>
-            <strong>💸 {d.nom || d.motif || d.categorie}</strong><br />
-            <span style={{ fontSize: 12, color: '#666' }}>{new Date(d.date).toLocaleDateString('fr-FR')} {d.vendeur ? `• Par ${d.vendeur}` : ''}</span>
-          </span>
-          <span style={{ fontWeight: 'bold', color: '#ea580c', fontSize: 15 }}>{Number(d.montant).toLocaleString()} F</span>
-        </div>
-      )
-    })}
+    {voirDepensesHistorique && [...depenses].reverse().slice(0, 10).map((d, i) => (
+      <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>
+          <strong>💸 {d.nom}</strong><br />
+          <span style={{ fontSize: 12, color: '#666' }}>{new Date(d.date).toLocaleDateString('fr-FR')}</span>
+        </span>
+        <span style={{ fontWeight: 'bold', color: '#ea580c', fontSize: 15 }}>{Number(d.montant).toLocaleString()} F</span>
+      </div>
+    ))}
   </>
 )}
             </div>
