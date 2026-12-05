@@ -1705,8 +1705,8 @@ const supprimerCompte = async (c: any) => {
   </>
 )}
 
-{/* ===== HISTORIQUE DEPENSES - VISIBLE POUR TOUT LE MONDE ===== */}
-    {depenses.length > 0 && (
+{/* ===== HISTORIQUE DEPENSES - QUE DU JOUR ===== */}
+{depenses.length > 0 && (
   <>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
       <strong>Historique des dépenses : <span style={{ color: '#ea580c' }}>{totalDepensesJour.toLocaleString()} F aujourd'hui</span></strong>
@@ -1715,15 +1715,20 @@ const supprimerCompte = async (c: any) => {
       </button>
     </div>
 
-    {voirDepensesHistorique && [...depenses].reverse().slice(0, 10).map((d, i) => (
-      <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>
-          <strong>💸 {d.nom}</strong><br />
-          <span style={{ fontSize: 12, color: '#666' }}>{new Date(d.date).toLocaleDateString('fr-FR')}</span>
-        </span>
-        <span style={{ fontWeight: 'bold', color: '#ea580c', fontSize: 15 }}>{Number(d.montant).toLocaleString()} F</span>
-      </div>
-    ))}
+    {voirDepensesHistorique && (depensesDuJour.length === 0 ? (
+        <p style={{ fontSize: 13, color: '#666', marginTop: 8 }}>Aucune dépense aujourd'hui.</p>
+      ) : (
+        [...depensesDuJour].reverse().map((d, i) => (
+          <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>
+              <strong>💸 {d.nom}</strong><br />
+              <span style={{ fontSize: 12, color: '#666' }}>{new Date(d.date).toLocaleDateString('fr-FR')}</span>
+            </span>
+            <span style={{ fontWeight: 'bold', color: '#ea580c', fontSize: 15 }}>{Number(d.montant).toLocaleString()} F</span>
+          </div>
+        ))
+      )
+    )}
   </>
 )}
             </div>
