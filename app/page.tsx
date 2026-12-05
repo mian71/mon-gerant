@@ -89,7 +89,8 @@ const [monNouveauMdp, setMonNouveauMdp] = useState('');
 const [afficherComptes, setAfficherComptes] = useState(false);
 const [mdpVisible, setMdpVisible] = useState<{[key:string]: boolean}>({});
 const [voirHistorique, setVoirHistorique] = useState(false)
-
+const [voirDepensesHistorique, setVoirDepensesHistorique] = useState(true)
+  
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
   if (data && data.length > 0) {
@@ -398,6 +399,10 @@ const chargerVentes = async (idBoutique) => {
   const totalCommandes = commandes.reduce((a, c) => a + c.total, 0)
   const totalRemisesJour = ventes.reduce((a, v) => a + (v.remise || 0), 0)
   const totalAchatsJour = achats.filter(a => { const d = new Date(a.date); const auj = new Date(); return d.toDateString() === auj.toDateString() }).reduce((s, a) => s + a.total, 0)
+  const depensesDuJour = depenses.filter((d: any) => 
+  new Date(d.date).toDateString() === new Date().toDateString()
+)
+const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + Number(d.montant || 0), 0)
   const totalDuFournisseurs = achats.filter(a => !a.paye).reduce((s, a) => s + a.total, 0)
   const coutPanier = panier.reduce((s, p) => s + (p.achat || 0), 0)
   const beneficeApresRemise = total - coutPanier
@@ -1663,6 +1668,30 @@ const supprimerCompte = async (c: any) => {
             {a.paye ? <span style={{ fontSize: 12, color: '#16a34a', fontWeight: 'bold' }}>✅ Payé</span> : <span style={{ fontSize: 12, color: '#be123c', fontWeight: 'bold' }}>📒 Pas encore payé - Tu dois {a.total} F</span>}
           </span>
           {!a.paye && <button onClick={() => payerFournisseur(vraiIndex)} style={{ padding: '8px 10px', background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ J'ai payé</button>}
+        </div>
+      )
+    })}
+  </>
+)}
+
+{/* ===== HISTORIQUE DEPENSES - VISIBLE POUR TOUT LE MONDE ===== */}
+{depenses.length > 0 && (
+  <>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
+      <strong>Historique des dépenses : <span style={{ color: '#ea580c' }}>{totalDepensesJour.toLocaleString()} F aujourd'hui</span></strong>
+      <button onClick={() => setVoirDepensesHistorique(!voirDepensesHistorique)} style={{ padding: '6px 10px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer', fontSize: 12 }}>
+        {voirDepensesHistorique ? '▲ Cacher' : '▼ Voir'}
+      </button>
+    </div>
+
+    {voirDepensesHistorique && [...depenses].reverse().slice(0, 10).map((d, i) => {
+      return (
+        <div key={i} style={{ background: 'white', padding: 10, borderRadius: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>
+            <strong>💸 {d.nom || d.motif || d.categorie}</strong><br />
+            <span style={{ fontSize: 12, color: '#666' }}>{new Date(d.date).toLocaleDateString('fr-FR')} {d.vendeur ? `• Par ${d.vendeur}` : ''}</span>
+          </span>
+          <span style={{ fontWeight: 'bold', color: '#ea580c', fontSize: 15 }}>{Number(d.montant).toLocaleString()} F</span>
         </div>
       )
     })}
