@@ -433,7 +433,7 @@ useEffect(() => {
 })
 
 const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + Number(d.montant || 0), 0)
-const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + Number(d.montant || 0), 0)
+
   const totalDuFournisseurs = achats.filter(a => !a.paye).reduce((s, a) => s + a.total, 0)
   const coutPanier = panier.reduce((s, p) => s + (p.achat || 0), 0)
   const beneficeApresRemise = total - coutPanier
