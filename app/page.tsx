@@ -90,7 +90,8 @@ const [afficherComptes, setAfficherComptes] = useState(false);
 const [mdpVisible, setMdpVisible] = useState<{[key:string]: boolean}>({});
 const [voirHistorique, setVoirHistorique] = useState(false)
 const [voirDepensesHistorique, setVoirDepensesHistorique] = useState(true)
-  
+const [voirToutesDepenses, setVoirToutesDepenses] = useState(false)  
+
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
   if (data && data.length > 0) {
@@ -1755,10 +1756,17 @@ const supprimerCompte = async (c: any) => {
         </div>
 
         <div style={{ background: '#fff7ed', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #fb923c' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>💸 Dépenses du jour</h3>
-            <button onClick={() => setAfficherDepenses(!afficherDepenses)} style={{ padding: '6px 12px', background: '#f97316', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>{afficherDepenses ? '🔼 Cacher' : '➕ Ajouter'}</button>
-          </div>
+         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+  <h3 style={{ margin: 0 }}>💸 Dépenses du jour</h3>
+  <div style={{ display: 'flex', gap: 8 }}>
+    <button onClick={() => setVoirToutesDepenses(!voirToutesDepenses)} style={{ padding: '6px 12px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>
+      {voirToutesDepenses ? '🔼 Cacher' : '👁️ Voir'}
+    </button>
+    <button onClick={() => setAfficherDepenses(!afficherDepenses)} style={{ padding: '6px 12px', background: '#f97316', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>
+      {afficherDepenses ? '🔼 Cacher' : '➕ Ajouter'}
+    </button>
+  </div>
+</div>
           <p style={{ fontSize: 13, color: '#666' }}>Écris toi-même ce que tu as dépensé aujourd'hui.</p>
           {afficherDepenses && (
             <div>
@@ -1767,15 +1775,19 @@ const supprimerCompte = async (c: any) => {
               <button onClick={ajouterDepense} style={{ width: '100%', padding: 12, background: '#f97316', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>💸 Ajouter cette dépense</button>
             </div>
           )}
-          {depenses.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              {depenses.map((d, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', background: 'white', padding: '8px 10px', borderRadius: 8, marginBottom: 5 }}>
-                  <span>{d.nom}</span>
-                  <span><strong>-{d.montant} F</strong> <button onClick={() => setDepenses(depenses.filter((_, j) => j !== i))} style={{ background: '#fee2e2', border: 'none', borderRadius: 5, padding: '2px 8px', marginLeft: 5 }}>❌</button></span>
-                </div>
-              ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: 8 }}><span>Total dépenses</span><span>{totalDepenses} F</span></div>
+         
+          {voirToutesDepenses && depenses.length > 0 && (
+  <div style={{ marginTop: 12 }}>
+    {depenses.map((d, i) => (
+      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', background: 'white', padding: '8px 10px', borderRadius: 8, marginBottom: 5 }}>
+        <span>{d.nom}</span>
+        <span><strong>-{d.montant} F</strong> <button onClick={() => setDepenses(depenses.filter((_, j) => j !== i))} style={{ background: '#fee2e2', border: 'none', borderRadius: 5, padding: '2px 8px', marginLeft: 5 }}>❌</button></span>
+      </div>
+    ))}
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: 8 }}><span>Total dépenses</span><span>{totalDepenses} F</span></div>
+  </div>
+)}
+              
               <button onClick={() => { if (confirm("Effacer toutes les dépenses ?")) setDepenses([]) }} style={{ width: '100%', padding: 8, background: '#fee2e2', border: 'none', borderRadius: 8, marginTop: 8, cursor: 'pointer' }}>🗑️ Effacer les dépenses</button>
             </div>
           )}
