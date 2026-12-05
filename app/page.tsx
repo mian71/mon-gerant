@@ -1784,9 +1784,7 @@ const supprimerCompte = async (c: any) => {
         <span><strong>-{d.montant} F</strong> <button onClick={() => setDepenses(depenses.filter((_, j) => j !== i))} style={{ background: '#fee2e2', border: 'none', borderRadius: 5, padding: '2px 8px', marginLeft: 5 }}>❌</button></span>
       </div>
     ))}
-    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: 8 }}><span>Total dépenses</span><span>{totalDepenses} F</span></div>
-  </div>
-)}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: 8 }}><span>Total dépenses</span><span>{totalDepenses} F</span></div>
               
               <button onClick={() => { if (confirm("Effacer toutes les dépenses ?")) setDepenses([]) }} style={{ width: '100%', padding: 8, background: '#fee2e2', border: 'none', borderRadius: 8, marginTop: 8, cursor: 'pointer' }}>🗑️ Effacer les dépenses</button>
             </div>
