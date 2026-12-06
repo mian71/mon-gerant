@@ -1131,6 +1131,17 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       return
     }
 
+        
+    // ✅ AJOUTE ÇA : envoi en direct pour le Patron
+    await supabase.from('ventes_live').insert([{
+      boutique_id: idBoutique,
+      produit_nom: detail + ' (Mixte)',
+      montant: total,
+      vendeur: utilisateur?.nomAffiche || 'Gérant',
+      created_at: new Date().toISOString()
+    }])
+
+    const resumeMixte = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     const resumeMixte = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     const nouvelleVente: any = {vendeur: utilisateur ? utilisateur.nomAffiche : 'Inconnu',items: `${detail} (Mixte)`, total: total, date: new Date().toISOString(), benefice: beneficeTotal, detail: detailPrix, paiement: 'mixte', remise: montantRemiseClamp, mixte_especes: Number(mixteEspeces) || 0, mixte_wave: Number(mixteWave) || 0, mixte_orange: Number(mixteOrange) || 0, resumeMixte: resumeMixte }
     const nouvellesVentes: Vente[] = [nouvelleVente]
@@ -1190,7 +1201,16 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       console.log(errVente)
       return
     }
-
+    
+    // ✅ AJOUTE ÇA : on envoie aussi en direct pour le Patron
+    await supabase.from('ventes_live').insert([{
+      boutique_id: idBoutique,
+      produit_nom: detail,
+      montant: total,
+      vendeur: utilisateur?.nomAffiche || 'Gérant',
+      created_at: dateVente
+    }])
+   
     if (modePaiement === 'credit') {
       if (!nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
       const nouvelleDette = { client: nomClient.trim(), items: detail, total, date: new Date().toISOString(), benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0 }
