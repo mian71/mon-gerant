@@ -234,38 +234,36 @@ useEffect(() => {
   useEffect(() => { if (utilisateur) setRole(utilisateur.role);
 }, [utilisateur]);
   
-  // Ventes en direct - SUPABASE TEMPS REEL
-  useEffect(() => {
-    if (!boutiqueId) {
-      // Pas de boutique = on affiche juste les ventes locales
-      setVentesLive(ventes.slice(-5).reverse().map((v, i) => ({ id: i, produit_nom: v.items, montant: v.total, vendeur: labelPaiement(v.paiement) })))
-      return
-    }
+ // Ventes en direct - SUPABASE TEMPS REEL
+useEffect(() => {
+  if (!boutiqueId) {
+    setVentesLive(ventes.slice(-5).reverse().map((v, i) => ({ id: i, produit_nom: v.items, montant: v.total, vendeur: labelPaiement(v.paiement) })))
+    return
+  }
 
-    const charger = async () => {
-      const { data } = await supabase
-        .from('ventes_live')
-        .select('*')
-        .eq('boutique_id', boutiqueId)
-        .order('created_at', { ascending: false })
-        .limit(5)
-      if (data && data.length > 0) setVentesLive(data)
-    }
-    charger()
+  const charger = async () => {
+    const { data } = await supabase
+      .from('ventes_live')
+      .select('*')
+      .eq('boutique_id', boutiqueId)
+      .order('created_at', { ascending: false })
+      .limit(5)
+    // ✅ On met toujours à jour, même si c'est vide
+    setVentesLive(data || [])
+  }
+  charger()
 
-    const channel = supabase
-      .channel('ventes-live-' + boutiqueId)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ventes_live' }, (payload) => {
-        if (payload.new.boutique_id === boutiqueId) {
-          setVentesLive(prev => [payload.new as any, ...prev].slice(0, 5))
-        }
-      })
-      .subscribe()
+  const channel = supabase
+    .channel('ventes-live-' + boutiqueId)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ventes_live', filter: `boutique_id=eq.${boutiqueId}` }, (payload) => {
+      setVentesLive(prev => [payload.new as any, ...prev].slice(0, 5))
+    })
+    .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
-  }, [boutiqueId, ventes])
-
-  const creerBoutique = async () => {
+  return () => { supabase.removeChannel(channel) }
+}, [boutiqueId]) // ✅ On enlève `ventes` ici, sinon ça recharge en boucle
+  
+    const creerBoutique = async () => {
     const nom = prompt('Nom du maquis ?') || 'Mon Maquis'
     const code = Math.random().toString(36).substring(2, 8).toUpperCase()
     const idLocal = 'local-' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6)
