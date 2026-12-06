@@ -1452,15 +1452,36 @@ const supprimerCompte = async (c: any) => {
       {!boutiqueId ? (
         <div style={{ background: '#fff3cd', padding: 12, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
          <b>🔗 Mode Multi-Boutiques</b><br />
-  <button onClick={creerBoutique} style={{ background: '#000', color: '#fff', padding: '8px 12px', borderRadius: 8, margin: 4 }}>
-    Je suis Patron - Créer
-  </button>
-  <button onClick={rejoindreBoutique} style={{ background: '#fff', border: '1px solid #000', padding: '8px 12px', borderRadius: 8, margin: 4 }}>
-    Je suis Gérant - Entrer Code
-  </button>
-         <button onClick={rejoindreMaquisCommePatron} style={{ width: '100%', padding: 10, background: 'white', border: '1px solid #ccc', borderRadius: 8, marginTop: 8 }}>
-  🔑 Je suis Patron - Rejoindre avec un Code
-</button>
+  {/* === BOUTONS SELON LE ROLE === */}
+{(() => {
+  const role = (utilisateur?.role || '').toString().toLowerCase()
+  const estGerant = role.includes('gérant') || role.includes('gerant')
+  const estPatron = role.includes('patron')
+
+  return (
+    <>
+      {/* PATRON : ses 2 boutons uniquement */}
+      {!estGerant && (
+        <>
+          <button onClick={creerBoutique} style={{ background: '#000', color: '#fff', padding: '8px 12px', borderRadius: 8, margin: 4 }}>
+            Je suis Patron - Créer
+          </button>
+
+          <button onClick={rejoindreMaquisCommePatron} style={{ width: '100%', padding: 10, background: 'white', border: '1px solid #ccc', borderRadius: 8, marginTop: 8 }}>
+            🔑 Je suis Patron - Rejoindre avec un Code
+          </button>
+        </>
+      )}
+
+      {/* GÉRANT : son seul bouton */}
+      {!estPatron && (
+        <button onClick={rejoindreBoutique} style={{ background: '#fff', border: '1px solid #000', padding: '8px 12px', borderRadius: 8, margin: 4 }}>
+          Je suis Gérant - Entrer Code
+        </button>
+      )}
+    </>
+  )
+})()}
 </div>
       ) : (
         <div style={{ background: '#d4edda', padding: 10, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
