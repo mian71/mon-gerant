@@ -412,6 +412,40 @@ useEffect(() => {
     alert(`Connecté avec le code ${codePropre} !`)
   }
 
+  const rejoindreMaquisCommePatron = async () => {
+  const codeSaisi = prompt('Entre le code du maquis ?')
+  if (!codeSaisi) return
+  const codePropre = codeSaisi.trim().toUpperCase()
+
+  // On essaie de retrouver le maquis sur Supabase
+  try {
+    const { data } = await supabase.from('boutiques').select('*').eq('code', codePropre).single()
+    if (data) {
+      setBoutiqueId(data.id)
+      setCodeBoutique(data.code)
+      setNomBoutique(data.nom)
+      setRole('patron') // <-- C'EST ICI LA DIFFÉRENCE, on reste Patron
+      localStorage.setItem('boutique-id-mon-gerant', data.id)
+      localStorage.setItem('code-boutique-mon-gerant', data.code)
+      localStorage.setItem('nom-boutique-mon-gerant', data.nom)
+      localStorage.setItem('role-boutique-mon-gerant', 'patron')
+      alert(`Connecté au maquis ${data.nom} en tant que Patron !`)
+      return
+    }
+  } catch (e) { console.log('Pas trouvé en ligne, on essaie en local') }
+
+  // Sinon, mode local : on accepte le code tel quel
+  const idLocal = 'local-' + codePropre
+  setBoutiqueId(idLocal)
+  setCodeBoutique(codePropre)
+  setNomBoutique('Maquis ' + codePropre)
+  setRole('patron') // <-- On reste Patron aussi ici
+  localStorage.setItem('boutique-id-mon-gerant', idLocal)
+  localStorage.setItem('code-boutique-mon-gerant', codePropre)
+  localStorage.setItem('nom-boutique-mon-gerant', 'Maquis ' + codePropre)
+  localStorage.setItem('role-boutique-mon-gerant', 'patron')
+  alert(`Connecté avec le code ${codePropre} en tant que Patron !`)
+}
   const nomAffiche = nomBoutique.trim() || "Mon Gérant"
   const totalBrut = panier.reduce((s, p) => s + p.prix, 0)
   const remiseNum = Number(remise) || 0
@@ -1406,6 +1440,9 @@ const supprimerCompte = async (c: any) => {
   <button onClick={rejoindreBoutique} style={{ background: '#fff', border: '1px solid #000', padding: '8px 12px', borderRadius: 8, margin: 4 }}>
     Je suis Gérant - Entrer Code
   </button>
+         <button onClick={rejoindreMaquisCommePatron} style={{ width: '100%', padding: 10, background: 'white', border: '1px solid #ccc', borderRadius: 8, marginTop: 8 }}>
+  🔑 Je suis Patron - Rejoindre avec un Code
+</button>
 </div>
       ) : (
         <div style={{ background: '#d4edda', padding: 10, borderRadius: 10, marginBottom: 12, textAlign: 'center' }}>
