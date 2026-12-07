@@ -1378,7 +1378,7 @@ const depensesG = depensesListG.reduce((a, d) => a + (Number(d.montant) || 0), 0
     const beneficeNet = beneficeBrut - depensesG;
     const cashNet = totalVendu - totalAchatsG - depensesG;
 
-    const texte = `📊 *${nomAffiche} - Rapport Global ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n\n🧺 *VENTES*\n💰 Nombre : ${ventesG.length}\n💵 Total vendu : ${totalVendu} F\n🏷️ Remises : ${remisesG} F\n💚 Bénéfice brut : ${beneficeBrut} F\n\n🛒 *ACHATS*\n🛒 Nombre : ${achatsG.length}\n💰 Total achats : ${totalAchatsG} F\n${achatsG.map(a => {
+    const texte = `📊 *${nomAffiche} - Rapport Global ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n\n🧺 *VENTES*\n💰 Nombre : ${ventesG.length}\n💵 Total vendu : ${totalVendu} F\n🏷️ Remises : ${remisesG} F\n💚 Bénéfice brut : ${beneficeBrut} F\n${ventesG.map(v => `- ${v.items} = ${Number(v.total) || 0} F (${labelPaiement(v.paiement)})${(Number(v.remise) || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n') || '- Aucune vente'}\n\n🛒 *ACHATS*\n🛒 Nombre : ${achatsG.length}\n💰 Total achats : ${totalAchatsG} F\n${achatsG.map(a => {
       const qte = Number(a.qte || a.quantite || a.quantité || 1);
       const total = Number(a.total || 0);
       const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
