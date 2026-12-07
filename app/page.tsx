@@ -753,8 +753,6 @@ ventesPourTop.forEach(v => {
     }
   }
 
-  if (fournisseurPaye) setDepenses(prev => [...prev, { nom: `Achat ${qte}x ${nomProd} chez ${nomFournisseur.trim()}`, montant: totalAchat, date: new Date().toISOString() }])
-
   setNomFournisseur(""); setProduitAchat(""); setQteAchat(""); setPrixAchatFournisseur(""); setFournisseurPaye(true)
   alert(`✅ Achat enregistré ! Stock de ${nomProd} +${qte}`)
 }
@@ -1362,7 +1360,14 @@ if (type === 'depenses') {
     });
   });
   const remisesPeriode = ventesFiltrees.reduce((a, v) => a + (v.remise || 0), 0);
-  const depensesPeriode = depenses.filter(d => { const dt = new Date(d.date); return dt >= debut && dt <= fin }).reduce((a, d) => a + d.montant, 0);
+  const depensesPeriode = depenses.filter(d => { 
+  const dt = new Date(d.date); 
+  if (!(dt >= debut && dt <= fin)) return false;
+  // Exclut les anciens achats qui traînaient dans depenses
+  const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
+  if (libelle.startsWith('achat')) return false;
+  return true;
+}).reduce((a, d) => a + (Number(d.montant) || 0), 0);
   const texte = `🧺 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💰 Ventes : ${ventesFiltrees.length}\n💵 Total vendu : ${totalPeriode} F\n🏷️ Remises : ${remisesPeriode} F\n💚 Bénéfice brut : ${beneficePeriode - remisesPeriode} F\n💸 Dépenses : ${depensesPeriode} F\n💚 Bénéfice net : ${beneficePeriode - remisesPeriode - depensesPeriode} F\n\n📋 Détail :\n${ventesFiltrees.map(v => `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
 }
