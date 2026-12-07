@@ -91,6 +91,7 @@ const [mdpVisible, setMdpVisible] = useState<{[key:string]: boolean}>({});
 const [voirHistorique, setVoirHistorique] = useState(false)
 const [voirDepensesHistorique, setVoirDepensesHistorique] = useState(true)
 const [voirToutesDepenses, setVoirToutesDepenses] = useState(false)  
+const [ongletRapport, setOngletRapport] = useState('ventes'); // 'ventes' | 'achats' | 'depenses'
 
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
@@ -1309,33 +1310,85 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     const texte = `🧺 *${nomAffiche} - Rapport du jour*\n\n💰 Ventes du jour : ${ventes.length}\n💵 Total vendu du jour : ${totalJour} F\n💵 Espèces : ${totalEspeces} F\n🟦 Wave : ${totalWave} F\n🟧 Orange Money : ${totalOrange} F\n🏷️ Remises données : ${totalRemisesJour} F\n🚚 Achats fournisseurs du jour : ${totalAchatsJour} F\n📒 Je dois aux fournisseurs : ${totalDuFournisseurs} F\n🎯 Objectif du jour : ${objectifNum ? `${objectifNum} F (${progression}%)` : 'Pas fixé'}\n💚 Bénéfice brut du jour : ${beneficeBrut} F\n💸 Dépenses : ${totalDepenses} F\n💚 Bénéfice net du jour : ${beneficeNet} F\n📒 Dettes en cours : ${totalDettes} F (${dettes.length} personnes)${totalDettesAnciennes > 0 ? `\n⏰ Dont dettes de +7 jours : ${totalDettesAnciennes} F` : ''}\n📦 Commandes en attente : ${totalCommandes} F (${commandes.length} commandes)\n💰 Valeur de mon stock : ${valeurStockVente} F\n\n📊 7 derniers jours : ${total7Jours} F (moyenne ${moyenne7Jours} F/jour)\n\n📋 Détail du jour :\n${ventes.map((v: any) => typeof v === 'number' ? `- Ancienne vente = ${v} F` : `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}\n\nBonne soirée !`
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank')
   }
-  const envoyerPeriode = (debutStr: string, finStr: string, label: string) => {
-    const debut = new Date(debutStr); const fin = new Date(finStr); fin.setHours(23, 59, 59)
-    const ventesFiltrees = ventesToutTemps.filter(v => { if (!v.date) return true; const d = new Date(v.date); return d >= debut && d <= fin })
-    const totalPeriode = ventesFiltrees.reduce((a, v) => a + v.total, 0)
-    let beneficePeriode = 0
-    ventesFiltrees.forEach(v => {
-      if (!v.items) return
-      if (v.items.startsWith("Paiement partiel")) { beneficePeriode += v.benefice || 0; return }
-      v.items.replace(/ \(Crédit .*\)$/, "").replace(/ \(Mixte.*\)$/, "").split(', ').forEach(part => {
-        const m = part.match(/^(\d+)x (.+)$/); if (!m) return
-        const prod = produits.find(p => p.nom === m[2]); if (prod) beneficePeriode += Number(m[1]) * (prod.prix - (prod.achat || 0))
-      })
-    })
-    const remisesPeriode = ventesFiltrees.reduce((a, v) => a + (v.remise || 0), 0)
-    const depensesPeriode = depenses.filter(d => { const dt = new Date(d.date); return dt >= debut && dt <= fin }).reduce((a, d) => a + d.montant, 0)
-    const texte = `🧺 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💰 Ventes : ${ventesFiltrees.length}\n💵 Total vendu : ${totalPeriode} F\n🏷️ Remises : ${remisesPeriode} F\n💚 Bénéfice brut : ${beneficePeriode - remisesPeriode} F\n💸 Dépenses : ${depensesPeriode} F\n💚 Bénéfice net : ${beneficePeriode - remisesPeriode - depensesPeriode} F\n\n📋 Détail :\n${ventesFiltrees.map(v => `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}`
-    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank')
-  }
-  const partagerRapportPeriode = () => { if (!dateDebut || !dateFin) { alert("Choisis une date de début et de fin !"); return } envoyerPeriode(dateDebut, dateFin, "Rapport Période") }
-  const rapportRapide = (type: 'jour' | 'semaine' | 'mois') => {
-    const auj = new Date(); const toStr = (d: Date) => d.toISOString().split('T')[0]
-    if (type === 'jour') envoyerPeriode(toStr(auj), toStr(auj), "Rapport Aujourd'hui")
-    if (type === 'semaine') { const debut = new Date(auj); debut.setDate(auj.getDate() - 6); envoyerPeriode(toStr(debut), toStr(auj), "Rapport Cette Semaine") }
-    if (type === 'mois') { const debut = new Date(auj.getFullYear(), auj.getMonth(), 1); envoyerPeriode(toStr(debut), toStr(auj), "Rapport Ce Mois") }
-  }
+  const envoyerPeriode = (debutStr: string, finStr: string, label: string, type: string = 'ventes') => {
+  const debut = new Date(debutStr);
+  const fin = new Date(finStr);
+  fin.setHours(23, 59, 59);
 
-  const panierGroupe: Record<string, { nom: string, prix: number, qte: number }> = {}
+  // ============ ACHATS ============
+if (type === 'achats') {
+  const achatsFiltres = (achats || []).filter(a => {
+    if (!a.date) return true;
+    const d = new Date(a.date);
+    return d >= debut && d <= fin;
+  });
+  const totalAchats = achatsFiltres.reduce((a, x) => a + (Number(x.total) || 0), 0);
+  const texte = `🛒 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n🛒 Nombre d'achats : ${achatsFiltres.length}\n💰 Total achats : ${totalAchats} F\n\n📋 Détail :\n${achatsFiltres.map(a => `- ${a.produit} (${a.qte} x ${a.prix_unitaire} F) = ${a.total} F - Fournisseur: ${a.fournisseur}${a.paye ? '' : ' [Non payé]'}`).join('\n') || 'Aucun achat sur cette période'}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+  return;
+}
+
+  // ============ DÉPENSES ============
+if (type === 'depenses') {
+  const depensesFiltrees = depenses.filter(d => {
+    if (!d.date) return true;
+    const dt = new Date(d.date);
+    return dt >= debut && dt <= fin;
+  });
+  const totalDepenses = depensesFiltrees.reduce((a, d) => a + (Number(d.montant) || 0), 0);
+  const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || 'Dépense'}${d.categorie && d.motif ? ` (${d.categorie})` : ''} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+  return;
+}
+
+  // ============ VENTES (comme avant, inchangé) ============
+  const ventesFiltrees = ventesToutTemps.filter(v => { if (!v.date) return true; const d = new Date(v.date); return d >= debut && d <= fin });
+  const totalPeriode = ventesFiltrees.reduce((a, v) => a + v.total, 0);
+  let beneficePeriode = 0;
+  ventesFiltrees.forEach(v => {
+    if (!v.items) return;
+    if (v.items.startsWith("Paiement partiel")) { beneficePeriode += v.benefice || 0; return; }
+    v.items.replace(/ \(Crédit .*\)$/, "").replace(/ \(Mixte.*\)$/, "").split(', ').forEach(part => {
+      const m = part.match(/^(\d+)x (.+)$/); if (!m) return;
+      const prod = produits.find(p => p.nom === m[2]); if (prod) beneficePeriode += Number(m[1]) * (prod.prix - (prod.achat || 0));
+    });
+  });
+  const remisesPeriode = ventesFiltrees.reduce((a, v) => a + (v.remise || 0), 0);
+  const depensesPeriode = depenses.filter(d => { const dt = new Date(d.date); return dt >= debut && dt <= fin }).reduce((a, d) => a + d.montant, 0);
+  const texte = `🧺 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💰 Ventes : ${ventesFiltrees.length}\n💵 Total vendu : ${totalPeriode} F\n🏷️ Remises : ${remisesPeriode} F\n💚 Bénéfice brut : ${beneficePeriode - remisesPeriode} F\n💸 Dépenses : ${depensesPeriode} F\n💚 Bénéfice net : ${beneficePeriode - remisesPeriode - depensesPeriode} F\n\n📋 Détail :\n${ventesFiltrees.map(v => `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+}
+ const partagerRapportPeriode = () => {
+  if (!dateDebut || !dateFin) {
+    alert("Choisis une date de début et de fin !");
+    return;
+  }
+  const titre = ongletRapport === 'ventes' ? "Rapport Ventes Période" : ongletRapport === 'achats' ? "Rapport Achats Période" : "Rapport Dépenses Période";
+  envoyerPeriode(dateDebut, dateFin, titre, ongletRapport);
+}
+
+const rapportRapide = (type: 'jour' | 'semaine' | 'mois') => {
+  const auj = new Date();
+  const toStr = (d: Date) => d.toISOString().split('T')[0];
+  const nomOnglet = ongletRapport === 'ventes' ? "Ventes" : ongletRapport === 'achats' ? "Achats" : "Dépenses";
+
+  if (type === 'jour') envoyerPeriode(toStr(auj), toStr(auj), `Rapport ${nomOnglet} Aujourd'hui`, ongletRapport);
+  if (type === 'semaine') {
+    const debut = new Date(auj);
+    debut.setDate(auj.getDate() - 6);
+    envoyerPeriode(toStr(debut), toStr(auj), `Rapport ${nomOnglet} Cette Semaine`, ongletRapport);
+  }
+  if (type === 'mois') {
+    const debut = new Date(auj.getFullYear(), auj.getMonth(), 1);
+    envoyerPeriode(toStr(debut), toStr(auj), `Rapport ${nomOnglet} Ce Mois`, ongletRapport);
+  }
+}
+
+const totalAchatsPeriode = (achats || []).filter(a => { if(!dateDebut || !dateFin) return true; const d = new Date(a.date); return d >= new Date(dateDebut) && d <= new Date(dateFin + 'T23:59:59'); }).reduce((s,a) => s + (Number(a.total) || 0), 0);
+const totalDepensesPeriode = depenses.filter(d => { if(!dateDebut || !dateFin) return true; const dt = new Date(d.date); return dt >= new Date(dateDebut) && dt <= new Date(dateFin + 'T23:59:59'); }).reduce((s,d) => s + (Number(d.montant) || 0), 0);
+const totalVentesPeriode = ventesToutTemps.filter(v => { if(!dateDebut || !dateFin) return true; if(!v.date) return true; const d = new Date(v.date); return d >= new Date(dateDebut) && d <= new Date(dateFin + 'T23:59:59'); }).reduce((s,v) => s + (Number(v.total) || 0), 0);
+
+const panierGroupe: Record<string, { nom: string, prix: number, qte: number }> = {}
   panier.forEach(p => { if (!panierGroupe[p.nom]) panierGroupe[p.nom] = { nom: p.nom, prix: p.prix, qte: 0 }; panierGroupe[p.nom].qte++ })
 
   const seConnecter = () => {
@@ -1969,18 +2022,38 @@ const supprimerCompte = async (c: any) => {
         )}
 
         <div style={{ background: '#f0fdf4', padding: 15, borderRadius: 10, marginBottom: 20 }}>
-          <h3 style={{ marginTop: 0 }}>📊 Rapport sur Période</h3>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-            <button onClick={() => rapportRapide('jour')} style={{ flex: 1, padding: 10, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Aujourd'hui</button>
-            <button onClick={() => rapportRapide('semaine')} style={{ flex: 1, padding: 10, background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Cette semaine</button>
-            <button onClick={() => rapportRapide('mois')} style={{ flex: 1, padding: 10, background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Ce mois</button>
-          </div>
-          <label>Du :</label>
-          <input type="date" value={dateDebut} onChange={e => setDateDebut(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-          <label>Au :</label>
-          <input type="date" value={dateFin} onChange={e => setDateFin(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
-          <button onClick={partagerRapportPeriode} style={{ width: '100%', padding: 12, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontSize: 16, fontWeight: 'bold', cursor: 'pointer' }}>📲 Partager Rapport Période</button>
-        </div>
+  <h3 style={{ marginTop: 0 }}>📊 Rapport sur Période</h3>
+
+  {/* === ONGLETS === */}
+  <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+    <button onClick={() => setOngletRapport('ventes')} style={{ flex: 1, padding: 10, background: ongletRapport === 'ventes' ? '#16a34a' : '#fff', color: ongletRapport === 'ventes' ? 'white' : '#000', border: '1px solid #16a34a', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Ventes</button>
+    <button onClick={() => setOngletRapport('achats')} style={{ flex: 1, padding: 10, background: ongletRapport === 'achats' ? '#2563eb' : '#fff', color: ongletRapport === 'achats' ? 'white' : '#000', border: '1px solid #2563eb', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Achats</button>
+    <button onClick={() => setOngletRapport('depenses')} style={{ flex: 1, padding: 10, background: ongletRapport === 'depenses' ? '#f59e0b' : '#fff', color: ongletRapport === 'depenses' ? 'white' : '#000', border: '1px solid #f59e0b', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Dépenses</button>
+  </div>
+
+  {/* === PÉRIODES : pareil pour les 3 onglets === */}
+  <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+    <button onClick={() => rapportRapide('jour')} style={{ flex: 1, padding: 10, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Aujourd'hui</button>
+    <button onClick={() => rapportRapide('semaine')} style={{ flex: 1, padding: 10, background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Cette semaine</button>
+    <button onClick={() => rapportRapide('mois')} style={{ flex: 1, padding: 10, background: '#7c3aed', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Ce mois</button>
+  </div>
+
+  <label>Du :</label>
+  <input type="date" value={dateDebut} onChange={e => setDateDebut(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+  <label>Au :</label>
+  <input type="date" value={dateFin} onChange={e => setDateFin(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 8 }} />
+
+  {/* === RÉSUMÉ SELON L'ONGLET === */}
+  <div style={{ background: 'white', padding: 10, borderRadius: 8, marginBottom: 10, textAlign: 'center', fontWeight: 'bold' }}>
+    {ongletRapport === 'ventes' && <>💰 Total Ventes période : {totalVentesPeriode?.toLocaleString() || 0} F</>}
+    {ongletRapport === 'achats' && <>🛒 Total Achats période : {totalAchatsPeriode?.toLocaleString() || 0} F</>}
+    {ongletRapport === 'depenses' && <>💸 Total Dépenses période : {totalDepensesPeriode?.toLocaleString() || 0} F</>}
+  </div>
+
+  <button onClick={partagerRapportPeriode} style={{ width: '100%', padding: 12, background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontSize: 16, fontWeight: 'bold', cursor: 'pointer' }}>
+    📲 Partager Rapport {ongletRapport === 'ventes' ? 'Ventes' : ongletRapport === 'achats' ? 'Achats' : 'Dépenses'}
+  </button>
+</div>
 
         <div style={{ background: '#eff6ff', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #2563eb' }}>
           <h3 style={{ marginTop: 0 }}>➕ Ajouter un produit</h3>
