@@ -1326,7 +1326,12 @@ if (type === 'achats') {
     return d >= debut && d <= fin;
   });
   const totalAchats = achatsFiltres.reduce((a, x) => a + (Number(x.total) || 0), 0);
-  const texte = `🛒 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n🛒 Nombre d'achats : ${achatsFiltres.length}\n💰 Total achats : ${totalAchats} F\n\n📋 Détail :\n${achatsFiltres.map(a => `- ${a.produit} (${a.qte} x ${a.prix_unitaire} F) = ${a.total} F - Fournisseur: ${a.fournisseur}${a.paye ? '' : ' [Non payé]'}`).join('\n') || 'Aucun achat sur cette période'}`;
+  const texte = `🛒 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n🛒 Nombre d'achats : ${achatsFiltres.length}\n💰 Total achats : ${totalAchats} F\n\n📋 Détail :\n${achatsFiltres.map(a => {
+  const qte = Number(a.qte || a.quantite || a.quantité || 1);
+  const total = Number(a.total || 0);
+  const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
+  return `- ${a.produit || a.nom || 'Produit'} (${qte} x ${Math.round(prixUnit)} F) = ${total} F - Fournisseur: ${a.fournisseur || 'Non précisé'}${a.paye ? '' : ' [Non payé]'}`;
+}).join('\n') || 'Aucun achat sur cette période'}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
   return;
 }
