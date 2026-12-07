@@ -1366,13 +1366,14 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     const achatsG = (achats || []).filter(a => { if (!a.date) return true; const d = new Date(a.date); return d >= debut && d <= fin });
     const totalAchatsG = achatsG.reduce((a, x) => a + (Number(x.total) || 0), 0);
 
-    const depensesG = depenses.filter(d => {
-      const dt = new Date(d.date);
-      if (!(dt >= debut && dt <= fin)) return false;
-      const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
-      if (libelle.startsWith('achat')) return false;
-      return true;
-    }).reduce((a, d) => a + (Number(d.montant) || 0), 0);
+    const depensesListG = depenses.filter(d => {
+  const dt = new Date(d.date);
+  if (!(dt >= debut && dt <= fin)) return false;
+  const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
+  if (libelle.startsWith('achat')) return false;
+  return true;
+});
+const depensesG = depensesListG.reduce((a, d) => a + (Number(d.montant) || 0), 0);
 
     const beneficeNet = beneficeBrut - depensesG;
     const cashNet = totalVendu - totalAchatsG - depensesG;
@@ -1382,7 +1383,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       const total = Number(a.total || 0);
       const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
       return `- ${a.produit || a.nom || 'Produit'} (${qte} x ${Math.round(prixUnit)} F) = ${total} F - ${a.fournisseur || ''}`;
-    }).join('\n') || '- Aucun achat'}\n\n💸 *DÉPENSES*\n💸 Total : ${depensesG} F\n\n💰 *RÉSULTAT*\n💚 Bénéfice net : ${beneficeNet} F\n💵 Cash net (Ventes - Achats - Dépenses) : ${cashNet} F`;
+    }).join('\n') || '- Aucun achat'}\n\n💸 *DÉPENSES*\n💸 Nombre : ${depensesListG.length}\n💸 Total : ${depensesG} F\n${depensesListG.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense'} = ${Number(d.montant) || 0} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || '- Aucune dépense'}\n\n💰 *RÉSULTAT*\n💚 Bénéfice net : ${beneficeNet} F\n💵 Cash net (Ventes - Achats - Dépenses) : ${cashNet} F`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
     return;
   }
