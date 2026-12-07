@@ -1311,43 +1311,83 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     const texte = `🧺 *${nomAffiche} - Rapport du jour*\n\n💰 Ventes du jour : ${ventes.length}\n💵 Total vendu du jour : ${totalJour} F\n💵 Espèces : ${totalEspeces} F\n🟦 Wave : ${totalWave} F\n🟧 Orange Money : ${totalOrange} F\n🏷️ Remises données : ${totalRemisesJour} F\n🚚 Achats fournisseurs du jour : ${totalAchatsJour} F\n📒 Je dois aux fournisseurs : ${totalDuFournisseurs} F\n🎯 Objectif du jour : ${objectifNum ? `${objectifNum} F (${progression}%)` : 'Pas fixé'}\n💚 Bénéfice brut du jour : ${beneficeBrut} F\n💸 Dépenses : ${totalDepenses} F\n💚 Bénéfice net du jour : ${beneficeNet} F\n📒 Dettes en cours : ${totalDettes} F (${dettes.length} personnes)${totalDettesAnciennes > 0 ? `\n⏰ Dont dettes de +7 jours : ${totalDettesAnciennes} F` : ''}\n📦 Commandes en attente : ${totalCommandes} F (${commandes.length} commandes)\n💰 Valeur de mon stock : ${valeurStockVente} F\n\n📊 7 derniers jours : ${total7Jours} F (moyenne ${moyenne7Jours} F/jour)\n\n📋 Détail du jour :\n${ventes.map((v: any) => typeof v === 'number' ? `- Ancienne vente = ${v} F` : `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}\n\nBonne soirée !`
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank')
   }
-  const envoyerPeriode = (debutStr: string, finStr: string, label: string, type: string = 'ventes') => {
+ const envoyerPeriode = (debutStr: string, finStr: string, label: string, type: string = 'ventes') => {
   const debut = new Date(debutStr);
   const fin = new Date(finStr);
   fin.setHours(23, 59, 59);
 
   // ============ ACHATS ============
-if (type === 'achats') {
-  const achatsFiltres = (achats || []).filter(a => {
-    if (!a.date) return true;
-    const d = new Date(a.date);
-    return d >= debut && d <= fin;
-  });
-  const totalAchats = achatsFiltres.reduce((a, x) => a + (Number(x.total) || 0), 0);
-  const texte = `🛒 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n🛒 Nombre d'achats : ${achatsFiltres.length}\n💰 Total achats : ${totalAchats} F\n\n📋 Détail :\n${achatsFiltres.map(a => {
-  const qte = Number(a.qte || a.quantite || a.quantité || 1);
-  const total = Number(a.total || 0);
-  const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
-  return `- ${a.produit || a.nom || 'Produit'} (${qte} x ${Math.round(prixUnit)} F) = ${total} F - Fournisseur: ${a.fournisseur || 'Non précisé'}${a.paye ? '' : ' [Non payé]'}`;
-}).join('\n') || 'Aucun achat sur cette période'}`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
-  return;
-}
+  if (type === 'achats') {
+    const achatsFiltres = (achats || []).filter(a => {
+      if (!a.date) return true;
+      const d = new Date(a.date);
+      return d >= debut && d <= fin;
+    });
+    const totalAchats = achatsFiltres.reduce((a, x) => a + (Number(x.total) || 0), 0);
+    const texte = `🛒 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n🛒 Nombre d'achats : ${achatsFiltres.length}\n💰 Total achats : ${totalAchats} F\n\n📋 Détail :\n${achatsFiltres.map(a => {
+      const qte = Number(a.qte || a.quantite || a.quantité || 1);
+      const total = Number(a.total || 0);
+      const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
+      return `- ${a.produit || a.nom || 'Produit'} (${qte} x ${Math.round(prixUnit)} F) = ${total} F - Fournisseur: ${a.fournisseur || 'Non précisé'}${a.paye ? '' : ' [Non payé]'}`;
+    }).join('\n') || 'Aucun achat sur cette période'}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+    return;
+  }
 
   // ============ DÉPENSES ============
-if (type === 'depenses') {
-  const depensesFiltrees = depenses.filter(d => {
-    if (!d.date) return true;
-    const dt = new Date(d.date);
-    return dt >= debut && dt <= fin;
-  });
-  const totalDepenses = depensesFiltrees.reduce((a, d) => a + (Number(d.montant) || 0), 0);
-  const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense sans motif'} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
-  return;
-}
+  if (type === 'depenses') {
+    const depensesFiltrees = depenses.filter(d => {
+      if (!d.date) return true;
+      const dt = new Date(d.date);
+      return dt >= debut && dt <= fin;
+    });
+    const totalDepenses = depensesFiltrees.reduce((a, d) => a + (Number(d.montant) || 0), 0);
+    const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense sans motif'} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+    return;
+  }
 
-  // ============ VENTES (comme avant, inchangé) ============
+  // ============ GLOBAL ============
+  if (type === 'global') {
+    const ventesG = ventesToutTemps.filter(v => { if (!v.date) return true; const d = new Date(v.date); return d >= debut && d <= fin });
+    const totalVendu = ventesG.reduce((a, v) => a + (Number(v.total) || 0), 0);
+    let beneficeBrut = 0;
+    ventesG.forEach(v => {
+      if (!v.items) return;
+      if (v.items.startsWith("Paiement partiel")) { beneficeBrut += Number(v.benefice) || 0; return; }
+      v.items.replace(/ \(Crédit .*\)$/, "").replace(/ \(Mixte.*\)$/, "").split(', ').forEach(part => {
+        const m = part.match(/^(\d+)x (.+)$/); if (!m) return;
+        const prod = produits.find(p => p.nom === m[2]); if (prod) beneficeBrut += Number(m[1]) * (prod.prix - (prod.achat || 0));
+      });
+    });
+    const remisesG = ventesG.reduce((a, v) => a + (Number(v.remise) || 0), 0);
+    beneficeBrut = beneficeBrut - remisesG;
+
+    const achatsG = (achats || []).filter(a => { if (!a.date) return true; const d = new Date(a.date); return d >= debut && d <= fin });
+    const totalAchatsG = achatsG.reduce((a, x) => a + (Number(x.total) || 0), 0);
+
+    const depensesG = depenses.filter(d => {
+      const dt = new Date(d.date);
+      if (!(dt >= debut && dt <= fin)) return false;
+      const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
+      if (libelle.startsWith('achat')) return false;
+      return true;
+    }).reduce((a, d) => a + (Number(d.montant) || 0), 0);
+
+    const beneficeNet = beneficeBrut - depensesG;
+    const cashNet = totalVendu - totalAchatsG - depensesG;
+
+    const texte = `📊 *${nomAffiche} - Rapport Global ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n\n🧺 *VENTES*\n💰 Nombre : ${ventesG.length}\n💵 Total vendu : ${totalVendu} F\n🏷️ Remises : ${remisesG} F\n💚 Bénéfice brut : ${beneficeBrut} F\n\n🛒 *ACHATS*\n🛒 Nombre : ${achatsG.length}\n💰 Total achats : ${totalAchatsG} F\n${achatsG.map(a => {
+      const qte = Number(a.qte || a.quantite || a.quantité || 1);
+      const total = Number(a.total || 0);
+      const prixUnit = Number(a.prix_unitaire || a.prix || a.prix_achat || (qte ? total / qte : 0));
+      return `- ${a.produit || a.nom || 'Produit'} (${qte} x ${Math.round(prixUnit)} F) = ${total} F - ${a.fournisseur || ''}`;
+    }).join('\n') || '- Aucun achat'}\n\n💸 *DÉPENSES*\n💸 Total : ${depensesG} F\n\n💰 *RÉSULTAT*\n💚 Bénéfice net : ${beneficeNet} F\n💵 Cash net (Ventes - Achats - Dépenses) : ${cashNet} F`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+    return;
+  }
+
+  // ============ VENTES ============
   const ventesFiltrees = ventesToutTemps.filter(v => { if (!v.date) return true; const d = new Date(v.date); return d >= debut && d <= fin });
   const totalPeriode = ventesFiltrees.reduce((a, v) => a + v.total, 0);
   let beneficePeriode = 0;
@@ -1360,14 +1400,13 @@ if (type === 'depenses') {
     });
   });
   const remisesPeriode = ventesFiltrees.reduce((a, v) => a + (v.remise || 0), 0);
-  const depensesPeriode = depenses.filter(d => { 
-  const dt = new Date(d.date); 
-  if (!(dt >= debut && dt <= fin)) return false;
-  // Exclut les anciens achats qui traînaient dans depenses
-  const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
-  if (libelle.startsWith('achat')) return false;
-  return true;
-}).reduce((a, d) => a + (Number(d.montant) || 0), 0);
+  const depensesPeriode = depenses.filter(d => {
+    const dt = new Date(d.date);
+    if (!(dt >= debut && dt <= fin)) return false;
+    const libelle = (d.motif || d.categorie || d.nom || '').toLowerCase();
+    if (libelle.startsWith('achat')) return false;
+    return true;
+  }).reduce((a, d) => a + (Number(d.montant) || 0), 0);
   const texte = `🧺 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💰 Ventes : ${ventesFiltrees.length}\n💵 Total vendu : ${totalPeriode} F\n🏷️ Remises : ${remisesPeriode} F\n💚 Bénéfice brut : ${beneficePeriode - remisesPeriode} F\n💸 Dépenses : ${depensesPeriode} F\n💚 Bénéfice net : ${beneficePeriode - remisesPeriode - depensesPeriode} F\n\n📋 Détail :\n${ventesFiltrees.map(v => `- ${v.items} = ${v.total} F (${labelPaiement(v.paiement)})${(v.remise || 0) > 0 ? ` [Remise ${v.remise} F]` : ''}`).join('\n')}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
 }
@@ -2042,6 +2081,7 @@ const supprimerCompte = async (c: any) => {
     <button onClick={() => setOngletRapport('ventes')} style={{ flex: 1, padding: 10, background: ongletRapport === 'ventes' ? '#16a34a' : '#fff', color: ongletRapport === 'ventes' ? 'white' : '#000', border: '1px solid #16a34a', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Ventes</button>
     <button onClick={() => setOngletRapport('achats')} style={{ flex: 1, padding: 10, background: ongletRapport === 'achats' ? '#2563eb' : '#fff', color: ongletRapport === 'achats' ? 'white' : '#000', border: '1px solid #2563eb', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Achats</button>
     <button onClick={() => setOngletRapport('depenses')} style={{ flex: 1, padding: 10, background: ongletRapport === 'depenses' ? '#f59e0b' : '#fff', color: ongletRapport === 'depenses' ? 'white' : '#000', border: '1px solid #f59e0b', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>Dépenses</button>
+    <button onClick={() => { setOngletRapport('global'); envoyerPeriode('2026-12-07', '2026-12-07', "Aujourd'hui", 'global'); }} style={{ flex: 1, padding: 10, background: ongletRapport === 'global' ? '#7c3aed' : '#fff', color: ongletRapport === 'global' ? 'white' : '#000', border: '1px solid #7c3aed', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>📊 Global</button>
   </div>
 
   {/* === PÉRIODES : pareil pour les 3 onglets === */}
