@@ -615,11 +615,14 @@ ventesPourTop.forEach(v => {
   const ajouterDepense = async () => {
     if (!nomDepense || !montantDepense) { alert("Mets le nom et le montant ! Ex: Transport - 2000"); return }
 
-    const nouvelleDepense = { 
-      nom: nomDepense, 
-      montant: Number(montantDepense), 
-      date: new Date().toISOString() 
-    }
+  const nouvelleDepense = { 
+  nom: nomDepense,
+  motif: nomDepense,
+  categorie: nomDepense,
+  montant: Number(montantDepense), 
+  date: new Date().toISOString(),
+  vendeur: utilisateur?.nomAffiche || 'Gérant',
+}
 
     // === ENVOIE À SUPABASE - table depenses ===
     const idBoutique = boutiqueId || (typeof boutique !== 'undefined' && boutique?.id) || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
@@ -1336,7 +1339,7 @@ if (type === 'depenses') {
     return dt >= debut && dt <= fin;
   });
   const totalDepenses = depensesFiltrees.reduce((a, d) => a + (Number(d.montant) || 0), 0);
-  const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || 'Dépense'}${d.categorie && d.motif ? ` (${d.categorie})` : ''} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
+  const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense sans motif'} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
   return;
 }
