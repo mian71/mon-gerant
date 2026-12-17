@@ -122,17 +122,44 @@ useEffect(() => { chargerComptes(); }, []);
   try {
     const debutJour = new Date()
     debutJour.setHours(0, 0, 0, 0)
-    const { data, error } = await supabase
+
+    const { data: dataVentes } = await supabase
       .from('ventes')
       .select('*')
       .gte('created_at', debutJour.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
-    if (error) {
-      console.log('Erreur chargerVentesPatron:', error);
-      return;
-    }
-    setVentesPatron(data || []);
+
+    const { data: dataLive } = await supabase
+      .from('ventes_live')
+      .select('*')
+      .gte('created_at', debutJour.toISOString())
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    const toutes = [...(dataVentes || []), ...(dataLive || [])]
+
+    const ventesPropres = toutes.map(v => {
+      let itemsTexte = ''
+      try {
+        if (!v.items) itemsTexte = v.produit_nom || 'Vente'
+        else if (typeof v.items === 'string') itemsTexte = v.items
+        else itemsTexte = JSON.stringify(v.items)
+      } catch(e) { itemsTexte = v.produit_nom || 'Vente' }
+      return {
+        ...v,
+        items: itemsTexte,
+        total: Number(v.total ?? v.montant ?? 0) || 0,
+        date: v.date || v.created_at || new Date().toISOString(),
+      }
+    })
+
+    const uniques = ventesPropres.filter((v, i, arr) => 
+      arr.findIndex(x => x.id === v.id) === i
+    )
+
+    setVentesPatron(uniques);
+    setVentesToutTemps(uniques); // <- C'EST CETTE LIGNE QUI MANQUAIT
   } catch (e) {
     console.log('Erreur chargerVentesPatron:', e);
   }
@@ -322,16 +349,24 @@ useEffect(() => {
 }
 
 const chargerVentes = async (idBoutique) => {
-  const { data, error } = await supabase
+  // On lit les 2 tables
+  const { data: dataVentes } = await supabase
     .from('ventes')
     .select('*')
     .eq('boutique_id', idBoutique)
     .order('created_at', { ascending: false })
     .limit(100)
 
-  if (error) { console.log(error); return }
+  const { data: dataLive } = await supabase
+    .from('ventes_live')
+    .select('*')
+    .eq('boutique_id', idBoutique)
+    .order('created_at', { ascending: false })
+    .limit(100)
 
-  const ventesPropres = (data || []).map(v => {
+  const toutes = [...(dataVentes || []), ...(dataLive || [])]
+
+  const ventesPropres = toutes.map(v => {
     let itemsTexte = ''
     try {
       if (!v.items) itemsTexte = v.produit_nom || 'Vente'
@@ -349,10 +384,14 @@ const chargerVentes = async (idBoutique) => {
     }
   })
 
-  setVentes(ventesPropres)
-  setVentesToutTemps(ventesPropres)
-}
+  // On enlève les doublons si une vente est dans les 2 tables
+  const uniques = ventesPropres.filter((v, i, arr) => 
+    arr.findIndex(x => x.id === v.id) === i
+  )
 
+  setVentes(uniques)
+  setVentesToutTemps(uniques)
+}
  // ===== CHARGER LES DEPENSES DEPUIS SUPABASE =====
 useEffect(() => {
   const chargerDepenses = async () => {
