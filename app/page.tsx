@@ -192,12 +192,11 @@ useEffect(() => {
 }, [boutiqueId])
   
   useEffect(() => {
-    const v = localStorage.getItem("ventes-mon-gerant-v2")
+   const v = localStorage.getItem("ventes-mon-gerant-v2")
     const vParsed = v ? JSON.parse(v) : []
     if (v) setVentes(vParsed)
     const vt = localStorage.getItem("ventes-tout-temps-mon-gerant")
     const vtParsed = vt ? JSON.parse(vt) : []
-    // Si tout-temps est vide, on prend les ventes normales
     setVentesToutTemps(vtParsed.length > 0 ? vtParsed : vParsed)
     const p = localStorage.getItem("produits-mon-gerant-v2")
     if (p) setProduits(JSON.parse(p))
@@ -801,22 +800,16 @@ ventesPourTop.forEach(v => {
   }
 
   const effacerVentesJour = async () => {
-  setVentes([]); setDepenses([]); setDerniereVente(null)
+  // On vide juste l'affichage du jour, on NE TOUCHE PAS à Supabase
+  // Sinon le TOP et le Total Ventes vont repasser à 0 au prochain chargement
+  setVentes([]);
+  setDepenses([]); 
+  setDerniereVente(null)
   setVentesPatron([])
 
-  try {
-    const debutJour = new Date()
-    debutJour.setHours(0, 0, 0, 0)
-    const { error, count } = await supabase
-      .from('ventes')
-      .delete()
-      .gte('created_at', debutJour.toISOString())
-      .select()
-    console.log('Delete ventes directes:', { error, count })
-    if (error) alert('Erreur suppression Supabase: ' + error.message)
-  } catch (e) {
-    console.log('Erreur nouvelle journée:', e)
-  }
+  localStorage.setItem("ventes-mon-gerant-v2", JSON.stringify([]))
+  // NE PAS toucher à ventes-tout-temps-mon-gerant
+  // NE PAS faire de delete() dans Supabase ici
 }
 
 const nouvelleJournee = async () => {
