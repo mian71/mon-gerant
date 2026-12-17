@@ -193,9 +193,12 @@ useEffect(() => {
   
   useEffect(() => {
     const v = localStorage.getItem("ventes-mon-gerant-v2")
-    if (v) setVentes(JSON.parse(v))
+    const vParsed = v ? JSON.parse(v) : []
+    if (v) setVentes(vParsed)
     const vt = localStorage.getItem("ventes-tout-temps-mon-gerant")
-    if (vt) { setVentesToutTemps(JSON.parse(vt)) } else if (v) { setVentesToutTemps(JSON.parse(v)) }
+    const vtParsed = vt ? JSON.parse(vt) : []
+    // Si tout-temps est vide, on prend les ventes normales
+    setVentesToutTemps(vtParsed.length > 0 ? vtParsed : vParsed)
     const p = localStorage.getItem("produits-mon-gerant-v2")
     if (p) setProduits(JSON.parse(p))
     const d = localStorage.getItem("dettes-mon-gerant-v2")
