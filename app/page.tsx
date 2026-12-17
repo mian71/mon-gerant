@@ -1169,15 +1169,22 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     }
 
         
-    // ✅ AJOUTE ÇA : envoi en direct pour le Patron
-    await supabase.from('ventes_live').insert([{
-      boutique_id: idBoutique,
-      produit_nom: detail + ' (Mixte)',
-      montant: total,
-      vendeur: utilisateur?.nomAffiche || 'Gérant',
-      created_at: new Date().toISOString()
-    }])
-
+   // ✅ AJOUTE ÇA : envoi en direct pour le Patron
+await supabase.from('ventes_live').insert([{
+  boutique_id: idBoutique,
+  produit_nom: detail + ' (Mixte)',
+  montant: total,
+  total: total,
+  items: detail,
+  benefice: beneficeVente || 0,
+  mode_paiement: 'mixte',
+  mixte_especes: Number(mixteEspeces || 0),
+  mixte_wave: Number(mixteWave || 0),
+  mixte_orange: Number(mixteOrange || 0),
+  vendeur: utilisateur?.nomAffiche || 'Gérant',
+  date: new Date().toISOString(),
+  created_at: new Date().toISOString()
+}])
     
     const resumeMixte = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     const nouvelleVente: any = {vendeur: utilisateur ? utilisateur.nomAffiche : 'Inconnu',items: `${detail} (Mixte)`, total: total, date: new Date().toISOString(), benefice: beneficeTotal, detail: detailPrix, paiement: 'mixte', remise: montantRemiseClamp, mixte_especes: Number(mixteEspeces) || 0, mixte_wave: Number(mixteWave) || 0, mixte_orange: Number(mixteOrange) || 0, resumeMixte: resumeMixte }
@@ -1240,13 +1247,18 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     }
     
     // ✅ AJOUTE ÇA : on envoie aussi en direct pour le Patron
-    await supabase.from('ventes_live').insert([{
-      boutique_id: idBoutique,
-      produit_nom: detail,
-      montant: total,
-      vendeur: utilisateur?.nomAffiche || 'Gérant',
-      created_at: dateVente
-    }])
+await supabase.from('ventes_live').insert([{
+  boutique_id: idBoutique,
+  produit_nom: detail,
+  montant: total,
+  total: total,
+  items: detail,
+  benefice: beneficeVente || 0,
+  mode_paiement: paiementChoisi, // <- 'especes' / 'wave' / 'orange' / 'credit'
+  vendeur: utilisateur?.nomAffiche || 'Gérant',
+  date: dateVente,
+  created_at: dateVente
+}])
    
     if (modePaiement === 'credit') {
       if (!nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
