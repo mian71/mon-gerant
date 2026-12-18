@@ -188,13 +188,18 @@ useEffect(() => { chargerComptes(); }, []);
   debut.setDate(debut.getDate() - 6)
   debut.setHours(0, 0, 0, 0)
 
-  const { data } = await supabase
-    .from('ventes') // ✅ ventes SEULEMENT, jamais ventes_live pour la semaine
+  console.log('🔍 SEMAINE - boutiqueId:', boutiqueId, 'debut:', debut.toISOString())
+
+  const { data, error } = await supabase
+    .from('ventes')
     .select('*')
     .eq('boutique_id', boutiqueId)
     .gte('created_at', debut.toISOString())
     .order('created_at', { ascending: false })
     .limit(500)
+
+  console.log('🔍 SEMAINE - data:', data?.length, 'error:', error)
+  console.log('🔍 SEMAINE - data:', data)
 
   setVentesToutTemps(data || [])
 }
