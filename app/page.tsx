@@ -127,6 +127,7 @@ useEffect(() => { chargerComptes(); }, []);
     const { data: dataVentes } = await supabase
       .from('ventes')
       .select('*')
+      .eq('boutique_id', boutiqueId) // ✅ 1. Que MA boutique
       .gte('created_at', debutJour.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
@@ -134,6 +135,7 @@ useEffect(() => { chargerComptes(); }, []);
     const { data: dataLive } = await supabase
       .from('ventes_live')
       .select('*')
+      .eq('boutique_id', boutiqueId) // ✅ 1. Que MA boutique
       .gte('created_at', debutJour.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
@@ -151,16 +153,31 @@ useEffect(() => { chargerComptes(); }, []);
         ...v,
         items: itemsTexte,
         total: Number(v.total ?? v.montant ?? 0) || 0,
+        montant: Number(v.total ?? v.montant ?? 0) || 0,
         date: v.date || v.created_at || new Date().toISOString(),
       }
     })
 
-    const uniques = ventesPropres.filter((v, i, arr) => 
-      arr.findIndex(x => x.id === v.id) === i
-    )
+    // ✅ 2. Déduplique par id (nouvelles ventes)
+    // + par signature (anciennes ventes qui ont 2 id différents)
+    const vus = new Set()
+    const uniques = ventesPropres.filter(v => {
+      const minute = (v.date || '').toString().slice(0, 16) // ex: 2026-12-18T00:45
+      const signature = `${v.produit_nom}|${v.montant}|${v.mode_paiement}|${v.vendeur}|${minute}`
+      const cle = v.id + '|' + signature
+      // Si l'id exact déjà vu OU la signature déjà vue, c'est un doublon
+      if (vus.has(v.id) || vus.has(signature)) return false
+      vus.add(v.id)
+      vus.add(signature)
+      return true
+    })
+
+    // ✅ Trie par date desc pour l'affichage
+    uniques.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
     setVentesPatron(uniques);
-    setVentesToutTemps(uniques); // <- C'EST CETTE LIGNE QUI MANQUAIT
+    // ⚠️ Ne mets PAS setVentesToutTemps(uniques) ici
+    // uniques = que aujourd'hui. Si tu le mets, ton historique "tout temps" devient juste aujourd'hui.
   } catch (e) {
     console.log('Erreur chargerVentesPatron:', e);
   }
