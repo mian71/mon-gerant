@@ -1780,11 +1780,11 @@ const supprimerCompte = async (c: any) => {
               <div>
                 
                 <button onClick={() => {
-  if (!afficherVentesDirect) chargerVentesPatron();
+  if (!afficherVentesDirect && boutiqueId) chargerVentesPatron();
   setAfficherVentesDirect(!afficherVentesDirect);
-        }} style={{ padding: '4px 10px', borderRadius: 6, background: '#fff', border: '1px solid #000', fontWeight: 'bold' }}>
-                  {afficherVentesDirect ? '▲ Cacher' : '👁️ Voir'}
-                </button>
+}} style={{ padding: '4px 10px', borderRadius: 6, background: '#fff', border: '1px solid #000', fontWeight: 'bold' }}>
+  {afficherVentesDirect ? '▲ Cacher' : '👁️ Voir'}
+</button>
               </div>
             </div>
 
