@@ -183,11 +183,27 @@ useEffect(() => { chargerComptes(); }, []);
   }
 };
 
-  useEffect(() => {
-  if (utilisateur?.nomAffiche === 'Patron') {
+  const chargerVentesSemaine = async () => {
+  const debut = new Date()
+  debut.setDate(debut.getDate() - 6)
+  debut.setHours(0, 0, 0, 0)
+
+  const { data } = await supabase
+    .from('ventes') // ✅ ventes SEULEMENT, jamais ventes_live pour la semaine
+    .select('*')
+    .eq('boutique_id', boutiqueId)
+    .gte('created_at', debut.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(500)
+
+  setVentesToutTemps(data || [])
+}
+ useEffect(() => {
+  if (utilisateur?.nomAffiche === 'Patron' && boutiqueId) {
     chargerVentesPatron()
+    chargerVentesSemaine()
   }
-}, [utilisateur])
+}, [utilisateur, boutiqueId])
   
   // --- BOUTIQUE TEMPS REEL / MULTI-BOUTIQUES ---
   const [boutiqueId, setBoutiqueId] = useState("")
@@ -541,11 +557,27 @@ const [jours7, setJours7] = useState<{ label: string, dateStr: string, total: nu
 
 // AILLEURS, dans un useEffect
 useEffect(() => {
+  // ✅ 1. On nettoie ventesToutTemps AVANT de calculer
+  // Déduplique par id + par signature (pour les anciennes ventes qui ont 2 id différents)
+  const vus = new Set()
+  const ventesPropres = (ventesToutTemps || []).filter((v: any) => {
+    if (!v) return false
+    // ✅ Que MA boutique
+    if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
+    const minute = (v.date || v.created_at || '').toString().slice(0, 16)
+    const signature = `${v.produit_nom}|${v.montant ?? v.total}|${v.mode_paiement}|${v.vendeur}|${minute}`
+    if (vus.has(v.id) || vus.has(signature)) return false
+    vus.add(v.id)
+    vus.add(signature)
+    return true
+  })
+
+  // ✅ 2. Après ça, ton code d'origine, mais avec ventesPropres
   const arr: { label: string, dateStr: string, total: number }[] = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i)
     const dateStr = d.toISOString().split('T')[0]
-    const totalJ = (ventesToutTemps || []).filter(v => {
+    const totalJ = ventesPropres.filter(v => {
       try {
         if (!v) return false
         const dateV = v?.date || v?.created_at
@@ -557,7 +589,7 @@ useEffect(() => {
     arr.push({ label, dateStr, total: totalJ })
   }
   setJours7(arr)
-}, [ventesToutTemps])
+}, [ventesToutTemps, boutiqueId])
 
 const maxJours = Math.max(...jours7.map(j => Number(j?.total ?? 0) || 0), 1)
 const total7Jours = jours7.reduce((s, j) => s + (Number(j?.total ?? 0) || 0), 0)
@@ -574,6 +606,7 @@ const joursDepuis = (dateStr: string) => {
     return Math.floor((new Date().getTime() - d.getTime()) / (1000 * 60 * 60 * 24))
   } catch(e) { return 0 }
 }
+
 const dettesAnciennes = (dettes || []).filter(d => joursDepuis(d?.date) >= 7)
 const totalDettesAnciennes = dettesAnciennes.reduce((s, d) => s + (Number(d?.total ?? 0) || 0), 0)
 
