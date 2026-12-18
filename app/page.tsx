@@ -1141,26 +1141,38 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     if (Number(mixteWave) > 0) parts.push({ paiement: 'wave', montant: Number(mixteWave) })
     if (Number(mixteOrange) > 0) parts.push({ paiement: 'orange', montant: Number(mixteOrange) })
 
-    // === ENVOIE À SUPABASE - 1 SEULE LIGNE ===
-    const idBoutique = (typeof boutique !== 'undefined' && boutique?.id) || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
+    // ✅ MÊME récupération idBoutique que dans encaisser normal
+    let boutiqueStockee = null
+    try {
+      const brut = localStorage.getItem('boutique')
+      if (brut) boutiqueStockee = JSON.parse(brut)
+    } catch(e) { boutiqueStockee = null }
+    const idBoutique = boutiqueStockee?.id || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
+    const dateVente = new Date().toISOString()
 
-       const { error: errVente } = await supabase
-      .from('ventes')
-      .insert([{
+    // ✅ Vente Mixte avec 3 essais si la 3G coupe
+    let errVente = null
+    for (let tentative = 1; tentative <= 3; tentative++) {
+      const { error } = await supabase.from('ventes').insert([{
         boutique_id: idBoutique,
-        total: total,
-        date: new Date().toISOString(),
+        total: Number(total) || 0,
+        date: dateVente,
         items: detail,
-        benefice: beneficeTotal,
+        benefice: Number(beneficeTotal) || 0,
         mode_paiement: 'mixte',
         vendeur: utilisateur?.nomAffiche || 'Gérant',
         produit_nom: detail + ' (Mixte)',
-        montant: total,
+        montant: Number(total) || 0,
         quantite: panier.length,
         mixte_especes: Number(mixteEspeces) || 0,
         mixte_wave: Number(mixteWave) || 0,
         mixte_orange: Number(mixteOrange) || 0,
       }])
+      errVente = error
+      if (!errVente) break
+      console.log(`Tentative mixte ${tentative} échouée:`, errVente.message)
+      await new Promise(r => setTimeout(r, 1000))
+    }
 
     if (errVente) {
       alert('ERREUR VENTE MIXTE: ' + errVente.message)
@@ -1168,26 +1180,26 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       return
     }
 
-        
-   // ✅ AJOUTE ÇA : envoi en direct pour le Patron
-await supabase.from('ventes_live').insert([{
-  boutique_id: idBoutique,
-  produit_nom: detail + ' (Mixte)',
-  montant: total,
-  total: total,
-  items: detail,
-  benefice: beneficeVente || 0,
-  mode_paiement: 'mixte',
-  mixte_especes: Number(mixteEspeces || 0),
-  mixte_wave: Number(mixteWave || 0),
-  mixte_orange: Number(mixteOrange || 0),
-  vendeur: utilisateur?.nomAffiche || 'Gérant',
-  date: new Date().toISOString(),
-  created_at: new Date().toISOString()
-}])
+    // ✅ Envoi Patron Mixte - SANS await, avec les BONNES variables
+    supabase.from('ventes_live').insert([{
+      boutique_id: idBoutique,
+      produit_nom: String(detail) + ' (Mixte)',
+      montant: Number(total) || 0,
+      total: Number(total) || 0,
+      items: String(detail),
+      benefice: Number(beneficeTotal) || 0, // <- CORRIGÉ : beneficeTotal
+      quantite: panier.length, // <- CORRIGÉ : panier.length, pas 1
+      mode_paiement: 'mixte',
+      mixte_especes: Number(mixteEspeces || 0),
+      mixte_wave: Number(mixteWave || 0),
+      mixte_orange: Number(mixteOrange || 0),
+      vendeur: String(utilisateur?.nomAffiche || 'Gérant'),
+      date: dateVente,
+      created_at: dateVente
+    }]).then(({error}) => { if(error) console.log("Live mixte échoué:", error.message) })
     
     const resumeMixte = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
-    const nouvelleVente: any = {vendeur: utilisateur ? utilisateur.nomAffiche : 'Inconnu',items: `${detail} (Mixte)`, total: total, date: new Date().toISOString(), benefice: beneficeTotal, detail: detailPrix, paiement: 'mixte', remise: montantRemiseClamp, mixte_especes: Number(mixteEspeces) || 0, mixte_wave: Number(mixteWave) || 0, mixte_orange: Number(mixteOrange) || 0, resumeMixte: resumeMixte }
+    const nouvelleVente: any = {vendeur: utilisateur ? utilisateur.nomAffiche : 'Inconnu',items: `${detail} (Mixte)`, total: total, date: dateVente, benefice: beneficeTotal, detail: detailPrix, paiement: 'mixte', remise: montantRemiseClamp, mixte_especes: Number(mixteEspeces) || 0, mixte_wave: Number(mixteWave) || 0, mixte_orange: Number(mixteOrange) || 0, resumeMixte: resumeMixte }
     const nouvellesVentes: Vente[] = [nouvelleVente]
     setVentes([...ventes, ...nouvellesVentes])
     setVentesToutTemps([...ventesToutTemps, ...nouvellesVentes])
@@ -1197,14 +1209,20 @@ await supabase.from('ventes_live').insert([{
     setMixteEspeces(""); setMixteWave(""); setMixteOrange("")
     const resume = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     alert(`✅ Paiement Mixte encaissé : ${resume} = ${total} F`)
-  }
+}
   
  const encaisser = async () => {
     if (caisseFermeePourVente()) return
     if (panier.length === 0) return
     if (modePaiement === 'mixte') { encaisserMixte(); return }
+
+    // ✅ VÉRIFICATIONS AVANT TOUT - avant d'envoyer à Supabase
+    if (modePaiement === 'credit' && !nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
+    if (modePaiement === 'especes' && Number(montantDonne) < total) { alert(`Il manque ${total - Number(montantDonne)} F !`); return }
+
     const coutVerif = panier.reduce((s, p) => s + (p.achat || 0), 0)
     if (total - coutVerif < 0) { if (!confirm(`⛔ ATTENTION !\n\nTu vas PERDRE ${-(total - coutVerif)} F sur cette vente !\n\nTu as acheté pour ${coutVerif} F, tu vends à ${total} F.\n\nTu es SÛRE de vouloir continuer quand même ?`)) return }
+
     const comptage: Record<string, number> = {}
     panier.forEach(p => { comptage[p.nom] = (comptage[p.nom] || 0) + 1 })
     const detail = Object.entries(comptage).map(([nom, nb]) => `${nb}x ${nom}`).join(', ')
@@ -1215,30 +1233,34 @@ await supabase.from('ventes_live').insert([{
     const coutTotal = panier.reduce((s, p) => s + (p.achat || 0), 0)
     const benefice = total - coutTotal
 
-    // === ENVOIE À SUPABASE - table ventes - VERSION CORRIGÉE ===
     let boutiqueStockee = null
     try {
       const brut = localStorage.getItem('boutique')
       if (brut) boutiqueStockee = JSON.parse(brut)
     } catch(e) { boutiqueStockee = null }
     const idBoutique = boutiqueStockee?.id || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
-
     const dateVente = new Date().toISOString()
 
-    const { error: errVente } = await supabase
-      .from('ventes')
-      .insert([{
+    // ✅ VENTE PRINCIPALE avec 3 essais si la 3G coupe
+    let errVente = null
+    for (let tentative = 1; tentative <= 3; tentative++) {
+      const { error } = await supabase.from('ventes').insert([{
         boutique_id: idBoutique,
-        total: total,
+        total: Number(total) || 0,
         date: dateVente,
         items: detail,
-        benefice: benefice,
+        benefice: Number(benefice) || 0,
         mode_paiement: modePaiement,
         vendeur: utilisateur?.nomAffiche || 'Gérant',
         produit_nom: detail,
-        montant: total,
+        montant: Number(total) || 0,
         quantite: panier.length,
       }])
+      errVente = error
+      if (!errVente) break
+      console.log(`Tentative ${tentative} échouée:`, errVente.message)
+      await new Promise(r => setTimeout(r, 1000))
+    }
 
     if (errVente) {
       alert('ERREUR VENTE: ' + errVente.message)
@@ -1246,22 +1268,23 @@ await supabase.from('ventes_live').insert([{
       return
     }
     
-    // ✅ AJOUTE ÇA : on envoie aussi en direct pour le Patron
-await supabase.from('ventes_live').insert([{
-  boutique_id: idBoutique,
-  produit_nom: detail,
-  montant: total,
-  total: total,
-  items: detail,
-  benefice: beneficeVente || 0,
-  mode_paiement: paiementChoisi, // <- 'especes' / 'wave' / 'orange' / 'credit'
-  vendeur: utilisateur?.nomAffiche || 'Gérant',
-  date: dateVente,
-  created_at: dateVente
-}])
+    // ✅ Envoi Patron - SANS await, avec les BONNES variables
+    console.log("idBoutique =", idBoutique)
+    supabase.from('ventes_live').insert([{
+      boutique_id: idBoutique,
+      produit_nom: String(detail),
+      montant: Number(total) || 0,
+      total: Number(total) || 0,
+      items: String(detail),
+      benefice: Number(benefice) || 0, // <- CORRIGÉ : benefice, pas beneficeVente
+      quantite: panier.length,
+      mode_paiement: String(modePaiement), // <- CORRIGÉ : modePaiement, pas paiementChoisi
+      vendeur: String(utilisateur?.nomAffiche || 'Gérant'),
+      date: dateVente,
+      created_at: dateVente
+    }]).then(({error}) => { if(error) console.log("Live échoué:", error.message) })
    
     if (modePaiement === 'credit') {
-      if (!nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
       const nouvelleDette = { client: nomClient.trim(), items: detail, total, date: new Date().toISOString(), benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0 }
       setDettes([...dettes, nouvelleDette])
       const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
@@ -1269,14 +1292,13 @@ await supabase.from('ventes_live').insert([{
       setDerniereVente({ items: detail, total, date: new Date().toISOString(), benefice, detail: detailPrix, paiement: 'credit', remise: montantRemiseClamp })
       alert(`📒 Crédit enregistré : ${nomClient} doit ${total} F${montantRemiseClamp > 0 ? ` (remise ${montantRemiseClamp} F)` : ''}`); return
     }
-    if (modePaiement === 'especes' && Number(montantDonne) < total) { alert(`Il manque ${total - Number(montantDonne)} F !`); return }
     const nouvelleVente = {vendeur: utilisateur ? utilisateur.nomAffiche : 'Inconnu',items: detail, total: total, date: new Date().toISOString(), benefice, detail: detailPrix, paiement: modePaiement, remise: montantRemiseClamp }
     setVentes([...ventes, nouvelleVente])
     setVentesToutTemps([...ventesToutTemps, nouvelleVente])
     setDerniereVente(nouvelleVente)
     const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
-  }
+}
   const payerDette = (index: number) => {
     const dette = dettes[index]
     const choix = prompt(`Comment ${dette.client} a payé ses ${dette.total} F ?\n\nTape :\n1 = Espèces\n2 = Wave\n3 = Orange Money\n\n(Annuler = Espèces)`, "1")
