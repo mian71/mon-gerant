@@ -120,6 +120,8 @@ useEffect(() => { chargerComptes(); }, []);
   const [afficherHistorique, setAfficherHistorique] = useState(true)
 
   const chargerVentesPatron = async () => {
+  if (!boutiqueId) return // <- BLOQUE SI VIDE, pas de requête 400
+
   try {
     const debutJour = new Date()
     debutJour.setHours(0, 0, 0, 0)
@@ -127,7 +129,7 @@ useEffect(() => { chargerComptes(); }, []);
     const { data: dataVentes } = await supabase
       .from('ventes')
       .select('*')
-      .eq('boutique_id', boutiqueId) // ✅ 1. Que MA boutique
+      .eq('boutique_id', boutiqueId)
       .gte('created_at', debutJour.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
@@ -135,7 +137,7 @@ useEffect(() => { chargerComptes(); }, []);
     const { data: dataLive } = await supabase
       .from('ventes_live')
       .select('*')
-      .eq('boutique_id', boutiqueId) // ✅ 1. Que MA boutique
+      .eq('boutique_id', boutiqueId)
       .gte('created_at', debutJour.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
@@ -158,32 +160,28 @@ useEffect(() => { chargerComptes(); }, []);
       }
     })
 
-    // ✅ 2. Déduplique par id (nouvelles ventes)
-    // + par signature (anciennes ventes qui ont 2 id différents)
     const vus = new Set()
     const uniques = ventesPropres.filter(v => {
-      const minute = (v.date || '').toString().slice(0, 16) // ex: 2026-12-18T00:45
+      const minute = (v.date || '').toString().slice(0, 16)
       const signature = `${v.produit_nom}|${v.montant}|${v.mode_paiement}|${v.vendeur}|${minute}`
       const cle = v.id + '|' + signature
-      // Si l'id exact déjà vu OU la signature déjà vue, c'est un doublon
       if (vus.has(v.id) || vus.has(signature)) return false
       vus.add(v.id)
       vus.add(signature)
       return true
     })
 
-    // ✅ Trie par date desc pour l'affichage
-    uniques.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    uniques.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
     setVentesPatron(uniques);
-    // ⚠️ Ne mets PAS setVentesToutTemps(uniques) ici
-    // uniques = que aujourd'hui. Si tu le mets, ton historique "tout temps" devient juste aujourd'hui.
   } catch (e) {
     console.log('Erreur chargerVentesPatron:', e);
   }
 };
 
   const chargerVentesSemaine = async () => {
+  if (!boutiqueId) return // <- BLOQUE SI VIDE
+
   const debut = new Date()
   debut.setDate(debut.getDate() - 6)
   debut.setHours(0, 0, 0, 0)
@@ -200,11 +198,22 @@ useEffect(() => { chargerComptes(); }, []);
 
   if (error) {
     console.log('❌ Erreur SEMAINE:', error.message)
-    return // <- IMPORTANT : on ne touche pas à ventesToutTemps
+    return
   }
 
-  console.log('✅ SEMAINE - reçues:', data?.length)
-  setVentesToutTemps(data || [])
+  // ✅ + ventes_live aussi, comme le Direct
+  const { data: dataLive } = await supabase
+    .from('ventes_live')
+    .select('*')
+    .eq('boutique_id', boutiqueId)
+    .gte('created_at', debut.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(500)
+
+  const toutes = [...(data || []), ...(dataLive || [])]
+
+  console.log('✅ SEMAINE - reçues:', toutes.length)
+  setVentesToutTemps(toutes)
 }
  useEffect(() => {
   if (utilisateur?.role?.toLowerCase().includes('patron') && boutiqueId) {
