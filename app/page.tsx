@@ -199,7 +199,7 @@ useEffect(() => { chargerComptes(); }, []);
   setVentesToutTemps(data || [])
 }
  useEffect(() => {
-  if (utilisateur?.nomAffiche === 'Patron' && boutiqueId) {
+  if (utilisateur?.role?.toLowerCase().includes('patron') && boutiqueId) {
     chargerVentesPatron()
     chargerVentesSemaine()
   }
