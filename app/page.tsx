@@ -92,7 +92,8 @@ const [voirHistorique, setVoirHistorique] = useState(false)
 const [voirDepensesHistorique, setVoirDepensesHistorique] = useState(true)
 const [voirToutesDepenses, setVoirToutesDepenses] = useState(false)  
 const [ongletRapport, setOngletRapport] = useState('ventes'); // 'ventes' | 'achats' | 'depenses'
-
+const [isEncaissement, setIsEncaissement] = useState(false)
+  
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
   if (data && data.length > 0) {
@@ -1127,6 +1128,12 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     if (caisseFermeePourVente()) return
     if (panier.length === 0) return
     if (!mixteOk) { alert(`La somme ne fait pas ${total} F !\nTu as mis ${sommeMixte} F, il ${resteMixte > 0 ? `manque ${resteMixte} F` : `y a ${-resteMixte} F en trop`}.`); return }
+
+    // ✅ VERROU anti double-clic
+    if (isEncaissement) return
+    setIsEncaissement(true)
+
+    try {
     const comptage: Record<string, number> = {}
     panier.forEach(p => { comptage[p.nom] = (comptage[p.nom] || 0) + 1 })
     const detail = Object.entries(comptage).map(([nom, nb]) => `${nb}x ${nom}`).join(', ')
@@ -1150,10 +1157,14 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     const idBoutique = boutiqueStockee?.id || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
     const dateVente = new Date().toISOString()
 
+    // ✅ ID UNIQUE pour cette vente mixte - empêche le doublon
+    const idVente = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
     // ✅ Vente Mixte avec 3 essais si la 3G coupe
     let errVente = null
     for (let tentative = 1; tentative <= 3; tentative++) {
       const { error } = await supabase.from('ventes').insert([{
+        id: idVente, // <- MÊME id à chaque tentative
         boutique_id: idBoutique,
         total: Number(total) || 0,
         date: dateVente,
@@ -1169,7 +1180,8 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
         mixte_orange: Number(mixteOrange) || 0,
       }])
       errVente = error
-      if (!errVente) break
+      // Si l'id existe déjà = la vente est déjà passée, c'est un succès
+      if (!errVente || (errVente as any).code === '23505') { errVente = null; break }
       console.log(`Tentative mixte ${tentative} échouée:`, errVente.message)
       await new Promise(r => setTimeout(r, 1000))
     }
@@ -1180,15 +1192,16 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       return
     }
 
-    // ✅ Envoi Patron Mixte - SANS await, avec les BONNES variables
+    // ✅ Envoi Patron Mixte - SANS await, avec le MÊME id unique
     supabase.from('ventes_live').insert([{
+      id: idVente, // <- MÊME id, donc impossible de doubler
       boutique_id: idBoutique,
       produit_nom: String(detail) + ' (Mixte)',
       montant: Number(total) || 0,
       total: Number(total) || 0,
       items: String(detail),
-      benefice: Number(beneficeTotal) || 0, // <- CORRIGÉ : beneficeTotal
-      quantite: panier.length, // <- CORRIGÉ : panier.length, pas 1
+      benefice: Number(beneficeTotal) || 0,
+      quantite: panier.length,
       mode_paiement: 'mixte',
       mixte_especes: Number(mixteEspeces || 0),
       mixte_wave: Number(mixteWave || 0),
@@ -1209,6 +1222,10 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     setMixteEspeces(""); setMixteWave(""); setMixteOrange("")
     const resume = parts.map(p => `${labelPaiement(p.paiement)} ${p.montant} F`).join(' + ')
     alert(`✅ Paiement Mixte encaissé : ${resume} = ${total} F`)
+
+    } finally {
+      setIsEncaissement(false) // ✅ On déverrouille TOUJOURS
+    }
 }
   
  const encaisser = async () => {
@@ -1216,6 +1233,11 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     if (panier.length === 0) return
     if (modePaiement === 'mixte') { encaisserMixte(); return }
 
+    // ✅ VERROU anti double-clic
+    if (isEncaissement) return
+    setIsEncaissement(true)
+
+    try {
     // ✅ VÉRIFICATIONS AVANT TOUT - avant d'envoyer à Supabase
     if (modePaiement === 'credit' && !nomClient.trim()) { alert("Tape le nom de la cliente ! Ex: Awa"); return }
     if (modePaiement === 'especes' && Number(montantDonne) < total) { alert(`Il manque ${total - Number(montantDonne)} F !`); return }
@@ -1241,10 +1263,14 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     const idBoutique = boutiqueStockee?.id || localStorage.getItem('boutique-id-mon-gerant') || localStorage.getItem('boutique-id')
     const dateVente = new Date().toISOString()
 
+    // ✅ ID UNIQUE pour cette vente - empêche le doublon même si ça réessaie
+    const idVente = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
     // ✅ VENTE PRINCIPALE avec 3 essais si la 3G coupe
     let errVente = null
     for (let tentative = 1; tentative <= 3; tentative++) {
       const { error } = await supabase.from('ventes').insert([{
+        id: idVente, // <- MÊME id à chaque tentative
         boutique_id: idBoutique,
         total: Number(total) || 0,
         date: dateVente,
@@ -1257,7 +1283,8 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
         quantite: panier.length,
       }])
       errVente = error
-      if (!errVente) break
+      // Si l'id existe déjà = la vente est déjà passée, c'est un succès
+      if (!errVente || (errVente as any).code === '23505') { errVente = null; break }
       console.log(`Tentative ${tentative} échouée:`, errVente.message)
       await new Promise(r => setTimeout(r, 1000))
     }
@@ -1268,17 +1295,18 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       return
     }
     
-    // ✅ Envoi Patron - SANS await, avec les BONNES variables
+    // ✅ Envoi Patron - SANS await, avec le MÊME id unique
     console.log("idBoutique =", idBoutique)
     supabase.from('ventes_live').insert([{
+      id: idVente, // <- MÊME id, donc impossible de doubler
       boutique_id: idBoutique,
       produit_nom: String(detail),
       montant: Number(total) || 0,
       total: Number(total) || 0,
       items: String(detail),
-      benefice: Number(benefice) || 0, // <- CORRIGÉ : benefice, pas beneficeVente
+      benefice: Number(benefice) || 0,
       quantite: panier.length,
-      mode_paiement: String(modePaiement), // <- CORRIGÉ : modePaiement, pas paiementChoisi
+      mode_paiement: String(modePaiement),
       vendeur: String(utilisateur?.nomAffiche || 'Gérant'),
       date: dateVente,
       created_at: dateVente
@@ -1298,6 +1326,10 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
     setDerniereVente(nouvelleVente)
     const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
     setPanier([]); setMontantDonne(""); setModePaiement('especes'); setRemise("")
+
+    } finally {
+      setIsEncaissement(false) // ✅ On déverrouille TOUJOURS, même si ça plante
+    }
 }
   const payerDette = (index: number) => {
     const dette = dettes[index]
@@ -2325,26 +2357,93 @@ const supprimerCompte = async (c: any) => {
               <label style={{ display: 'block', marginTop: 15 }}>Client a donné (Espèces) :</label>
               <input type="number" value={montantDonne} onChange={(e) => setMontantDonne(e.target.value)} placeholder="Ex: 10000" style={{ width: '100%', boxSizing: 'border-box', padding: 12, fontSize: 18, borderRadius: 8, border: '1px solid #ccc', marginTop: 5 }} />
               {montantDonne && <p style={{ fontSize: 18 }}>{monnaie >= 0 ? `💰 Monnaie : ${monnaie} F` : `⚠️ Il manque ${-monnaie} F`}</p>}
-              <button onClick={encaisser} style={{ width: '100%', padding: 15, background: '#16a34a', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10 }}>💵 Encaisser Espèces {total} F</button>
+              <button 
+  onClick={encaisser} 
+  disabled={isEncaissement}
+  style={{ 
+    width: '100%', 
+    padding: 15, 
+    background: isEncaissement ? '#9ca3af' : '#16a34a', 
+    color: 'white', 
+    border: 'none', 
+    borderRadius: 10, 
+    fontSize: 18, 
+    marginTop: 10,
+    opacity: isEncaissement ? 0.6 : 1
+  }}
+>
+  {isEncaissement ? '⏳ Encaissement...' : `💵 Encaisser Espèces ${total} F`}
+</button>
             </>
           )}
           {modePaiement === 'wave' && (
             <>
               <p style={{ background: '#dbeafe', padding: 10, borderRadius: 8, marginTop: 15 }}>🟦 La cliente va payer <strong>{total} F par Wave</strong>. Vérifie que tu as reçu le SMS avant de cliquer.</p>
-              <button onClick={encaisser} style={{ width: '100%', padding: 15, background: '#2563eb', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10 }}>🟦 J'ai reçu Wave - Encaisser {total} F</button>
+              <button 
+  onClick={encaisser} 
+  disabled={isEncaissement}
+  style={{ 
+    width: '100%', 
+    padding: 15, 
+    background: isEncaissement ? '#9ca3af' : '#2563eb', 
+    color: 'white', 
+    border: 'none', 
+    borderRadius: 10, 
+    fontSize: 18, 
+    marginTop: 10,
+    opacity: isEncaissement ? 0.6 : 1,
+    cursor: isEncaissement ? 'not-allowed' : 'pointer'
+  }}
+>
+  {isEncaissement ? '⏳ Encaissement...' : `🟦 J'ai reçu Wave - Encaisser ${total} F`}
+</button>
             </>
           )}
           {modePaiement === 'orange' && (
             <>
               <p style={{ background: '#ffedd5', padding: 10, borderRadius: 8, marginTop: 15 }}>🟧 La cliente va payer <strong>{total} F par Orange Money</strong>. Vérifie que tu as reçu le SMS avant de cliquer.</p>
-              <button onClick={encaisser} style={{ width: '100%', padding: 15, background: '#f97316', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10 }}>🟧 J'ai reçu Orange - Encaisser {total} F</button>
+              <button 
+  onClick={encaisser} 
+  disabled={isEncaissement}
+  style={{ 
+    width: '100%', 
+    padding: 15, 
+    background: isEncaissement ? '#9ca3af' : '#f97316', 
+    color: 'white', 
+    border: 'none', 
+    borderRadius: 10, 
+    fontSize: 18, 
+    marginTop: 10,
+    opacity: isEncaissement ? 0.6 : 1,
+    cursor: isEncaissement ? 'not-allowed' : 'pointer'
+  }}
+>
+  {isEncaissement ? '⏳ Encaissement...' : `🟧 J'ai reçu Orange - Encaisser ${total} F`}
+</button>
             </>
           )}
           {modePaiement === 'credit' && (
             <>
               <label style={{ display: 'block', marginTop: 15 }}>Nom de la cliente qui doit :</label>
               <input value={nomClient} onChange={e => setNomClient(e.target.value)} placeholder="Ex: Awa, Mariam..." style={{ width: '100%', padding: 12, fontSize: 18, borderRadius: 8, border: '1px solid #ccc', marginTop: 5 }} />
-              <button onClick={encaisser} style={{ width: '100%', padding: 15, background: '#db2777', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10 }}>📒 Enregistrer Crédit {total} F - {nomClient || '...'}</button>
+              <button 
+  onClick={encaisser} 
+  disabled={isEncaissement || !nomClient.trim()}
+  style={{ 
+    width: '100%', 
+    padding: 15, 
+    background: (isEncaissement || !nomClient.trim()) ? '#9ca3af' : '#db2777', 
+    color: 'white', 
+    border: 'none', 
+    borderRadius: 10, 
+    fontSize: 18, 
+    marginTop: 10,
+    opacity: (isEncaissement || !nomClient.trim()) ? 0.6 : 1,
+    cursor: (isEncaissement || !nomClient.trim()) ? 'not-allowed' : 'pointer'
+  }}
+>
+  {isEncaissement ? '⏳ Encaissement...' : `📒 Enregistrer Crédit ${total} F - ${nomClient || '...'}`}
+</button>
             </>
           )}
           {modePaiement === 'mixte' && (
@@ -2367,7 +2466,24 @@ const supprimerCompte = async (c: any) => {
                   {mixteOk ? <div style={{ color: '#16a34a' }}>✅ Parfait ! Tu peux encaisser.</div> : resteMixte > 0 ? <div style={{ color: '#ef4444' }}>⚠️ Il manque {resteMixte} F</div> : <div style={{ color: '#ef4444' }}>⚠️ Il y a {-resteMixte} F en trop</div>}
                 </div>
               </div>
-              <button onClick={encaisserMixte} disabled={!mixteOk} style={{ width: '100%', padding: 15, background: mixteOk ? '#7c3aed' : '#9ca3af', color: 'white', border: 'none', borderRadius: 10, fontSize: 18, marginTop: 10, cursor: mixteOk ? 'pointer' : 'not-allowed' }}>💳 Encaisser Mixte {total} F</button>
+              <button 
+  onClick={encaisserMixte} 
+  disabled={!mixteOk || isEncaissement} 
+  style={{ 
+    width: '100%', 
+    padding: 15, 
+    background: isEncaissement ? '#9ca3af' : (mixteOk ? '#7c3aed' : '#9ca3af'), 
+    color: 'white', 
+    border: 'none', 
+    borderRadius: 10, 
+    fontSize: 18, 
+    marginTop: 10, 
+    cursor: (!mixteOk || isEncaissement) ? 'not-allowed' : 'pointer',
+    opacity: isEncaissement ? 0.6 : 1
+  }}
+>
+  {isEncaissement ? '⏳ Encaissement...' : `💳 Encaisser Mixte ${total} F`}
+</button>
             </>
           )}
 
