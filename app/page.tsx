@@ -449,7 +449,7 @@ const chargerVentes = async (idBoutique) => {
   )
 
   setVentes(uniques)
-  setVentesToutTemps(uniques)
+  
 }
  // ===== CHARGER LES DEPENSES DEPUIS SUPABASE =====
 useEffect(() => {
@@ -577,44 +577,33 @@ const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + N
   const resteMixte = total - sommeMixte
   const mixteOk = panier.length > 0 && sommeMixte === total && total > 0
 
-  // EN HAUT avec tes autres useState
-const [jours7, setJours7] = useState<{ label: string, dateStr: string, total: number }[]>([])
+  // ✅ Ma Semaine - calcul direct, sans useEffect, sans signature qui tue les ventes
+const ventesSemaineUniques = (ventesToutTemps || []).filter((v: any, i: number, arr: any[]) => {
+  if (!v) return false
+  if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
+  if (!v.id) return true // vente locale sans id : on la garde
+  return arr.findIndex(x => x.id === v.id) === i // même id ventes + ventes_live = 1 seule fois
+})
 
-// AILLEURS, dans un useEffect
-useEffect(() => {
-  // ✅ 1. On nettoie ventesToutTemps AVANT de calculer
-  // Déduplique par id + par signature (pour les anciennes ventes qui ont 2 id différents)
-  const vus = new Set()
-  const ventesPropres = (ventesToutTemps || []).filter((v: any) => {
-    if (!v) return false
-    // ✅ Que MA boutique
-    if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
-    const minute = (v.date || v.created_at || '').toString().slice(0, 16)
-    const signature = `${v.produit_nom}|${v.montant ?? v.total}|${v.mode_paiement}|${v.vendeur}|${minute}`
-    if (vus.has(v.id) || vus.has(signature)) return false
-    vus.add(v.id)
-    vus.add(signature)
-    return true
-  })
-
-  // ✅ 2. Après ça, ton code d'origine, mais avec ventesPropres
+const jours7 = (() => {
   const arr: { label: string, dateStr: string, total: number }[] = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().split('T')[0]
-    const totalJ = ventesPropres.filter(v => {
-      try {
-        if (!v) return false
-        const dateV = v?.date || v?.created_at
-        if (!dateV || typeof dateV !== 'string') return false
-        return dateV.split('T')[0] === dateStr
-      } catch(e) { return false }
-    }).reduce((s, v) => s + (Number(v?.total ?? v?.montant ?? 0) || 0), 0)
+    const dateStr = d.toLocaleDateString('en-CA') // ✅ date locale YYYY-MM-DD, pas UTC
+    const totalJ = ventesSemaineUniques.filter((v: any) => {
+      const dateV = v?.date || v?.created_at
+      if (!dateV) return false
+      // ✅ on convertit la date de la vente en date locale aussi
+      return new Date(dateV).toLocaleDateString('en-CA') === dateStr
+    }).reduce((s: number, v: any) => s + (Number(v?.total ?? v?.montant ?? 0) || 0), 0)
     const label = i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' })
     arr.push({ label, dateStr, total: totalJ })
   }
-  setJours7(arr)
-}, [ventesToutTemps, boutiqueId])
+  return arr
+})()
+
+const total7Jours = jours7.reduce((s, j) => s + (Number(j?.total ?? 0) || 0), 0)
+const moyenne7Jours = Math.round(total7Jours / 7)
 
 const maxJours = Math.max(...jours7.map(j => Number(j?.total ?? 0) || 0), 1)
 const total7Jours = jours7.reduce((s, j) => s + (Number(j?.total ?? 0) || 0), 0)
