@@ -180,7 +180,7 @@ useEffect(() => { chargerComptes(); }, []);
 };
 
   const chargerVentesSemaine = async () => {
-  if (!boutiqueId) return // <- BLOQUE SI VIDE
+  if (!boutiqueId) return
 
   const debut = new Date()
   debut.setDate(debut.getDate() - 6)
@@ -201,7 +201,6 @@ useEffect(() => { chargerComptes(); }, []);
     return
   }
 
-  // ✅ + ventes_live aussi, comme le Direct
   const { data: dataLive } = await supabase
     .from('ventes_live')
     .select('*')
@@ -212,8 +211,16 @@ useEffect(() => { chargerComptes(); }, []);
 
   const toutes = [...(data || []), ...(dataLive || [])]
 
-  console.log('✅ SEMAINE - reçues:', toutes.length)
-  setVentesToutTemps(toutes)
+  // ✅ NORMALISATION comme le Direct, sinon total = null = 0 F
+  const propres = toutes.map(v => ({
+    ...v,
+    total: Number(v.total ?? v.montant ?? 0) || 0,
+    montant: Number(v.total ?? v.montant ?? 0) || 0,
+    date: v.date || v.created_at || new Date().toISOString(),
+  }))
+
+  console.log('✅ SEMAINE - reçues:', propres.length, 'total:', propres.reduce((s, v) => s + v.total, 0))
+  setVentesToutTemps(propres)
 }
  useEffect(() => {
   if (utilisateur?.role?.toLowerCase().includes('patron') && boutiqueId) {
