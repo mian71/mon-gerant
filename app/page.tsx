@@ -577,23 +577,38 @@ const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + N
   const resteMixte = total - sommeMixte
   const mixteOk = panier.length > 0 && sommeMixte === total && total > 0
 
-  // ✅ Ma Semaine - calcul direct, sans useEffect, sans signature qui tue les ventes
-const ventesSemaineUniques = (ventesToutTemps || []).filter((v: any, i: number, arr: any[]) => {
-  if (!v) return false
-  if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
-  if (!v.id) return true // vente locale sans id : on la garde
-  return arr.findIndex(x => x.id === v.id) === i // même id ventes + ventes_live = 1 seule fois
-})
+ 
 
+// ✅ 1. SOURCE UNIQUE : Direct + Semaine, dédupliquée par id
+// C'est ça qui répare Ma Semaine ET Ventes période en même temps
+const ventesSemaineUniques = (() => {
+  const toutes = [...(ventesPatron || []), ...(ventesToutTemps || [])]
+  const vus = new Set()
+  return toutes.filter((v: any) => {
+    if (!v) return false
+    if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
+    if (v.id) {
+      if (vus.has(v.id)) return false // même vente dans ventes + ventes_live = 1 seule fois
+      vus.add(v.id)
+    }
+    return true
+  }).map((v: any) => ({
+    ...v,
+    total: Number(v.total ?? v.montant ?? 0) || 0,
+    montant: Number(v.total ?? v.montant ?? 0) || 0,
+    date: v.date || v.created_at || new Date().toISOString(),
+  }))
+})()
+
+// ✅ 2. TON CODE jours7, inchangé, il lit maintenant la bonne variable
 const jours7 = (() => {
   const arr: { label: string, dateStr: string, total: number }[] = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i)
-    const dateStr = d.toLocaleDateString('en-CA') // ✅ date locale YYYY-MM-DD, pas UTC
+    const dateStr = d.toLocaleDateString('en-CA')
     const totalJ = ventesSemaineUniques.filter((v: any) => {
       const dateV = v?.date || v?.created_at
       if (!dateV) return false
-      // ✅ on convertit la date de la vente en date locale aussi
       return new Date(dateV).toLocaleDateString('en-CA') === dateStr
     }).reduce((s: number, v: any) => s + (Number(v?.total ?? v?.montant ?? 0) || 0), 0)
     const label = i === 0 ? "Auj." : d.toLocaleDateString('fr-FR', { weekday: 'short' })
@@ -1604,7 +1619,7 @@ const rapportRapide = (type: 'jour' | 'semaine' | 'mois') => {
 
 const totalAchatsPeriode = (achats || []).filter(a => { if(!dateDebut || !dateFin) return true; const d = new Date(a.date); return d >= new Date(dateDebut) && d <= new Date(dateFin + 'T23:59:59'); }).reduce((s,a) => s + (Number(a.total) || 0), 0);
 const totalDepensesPeriode = depenses.filter(d => { if(!dateDebut || !dateFin) return true; const dt = new Date(d.date); return dt >= new Date(dateDebut) && dt <= new Date(dateFin + 'T23:59:59'); }).reduce((s,d) => s + (Number(d.montant) || 0), 0);
-const totalVentesPeriode = ventesToutTemps.filter(v => { if(!dateDebut || !dateFin) return true; if(!v.date) return true; const d = new Date(v.date); return d >= new Date(dateDebut) && d <= new Date(dateFin + 'T23:59:59'); }).reduce((s,v) => s + (Number(v.total) || 0), 0);
+const totalVentesPeriode = ventesSemaineUniques.filter(v => { if(!dateDebut || !dateFin) return true; if(!v.date) return true; const d = new Date(v.date); return d >= new Date(dateDebut) && d <= new Date(dateFin + 'T23:59:59'); }).reduce((s,v) => s + (Number(v.total) || 0), 0);
 
 const panierGroupe: Record<string, { nom: string, prix: number, qte: number }> = {}
   panier.forEach(p => { if (!panierGroupe[p.nom]) panierGroupe[p.nom] = { nom: p.nom, prix: p.prix, qte: 0 }; panierGroupe[p.nom].qte++ })
