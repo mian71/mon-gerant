@@ -188,7 +188,7 @@ useEffect(() => { chargerComptes(); }, []);
   debut.setDate(debut.getDate() - 6)
   debut.setHours(0, 0, 0, 0)
 
-  console.log('🔍 SEMAINE - boutiqueId:', boutiqueId, 'debut:', debut.toISOString())
+  console.log('🔍 SEMAINE - boutiqueId:', boutiqueId)
 
   const { data, error } = await supabase
     .from('ventes')
@@ -198,9 +198,12 @@ useEffect(() => { chargerComptes(); }, []);
     .order('created_at', { ascending: false })
     .limit(500)
 
-  console.log('🔍 SEMAINE - data:', data?.length, 'error:', error)
-  console.log('🔍 SEMAINE - data:', data)
+  if (error) {
+    console.log('❌ Erreur SEMAINE:', error.message)
+    return // <- IMPORTANT : on ne touche pas à ventesToutTemps
+  }
 
+  console.log('✅ SEMAINE - reçues:', data?.length)
   setVentesToutTemps(data || [])
 }
  useEffect(() => {
