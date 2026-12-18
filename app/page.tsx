@@ -400,6 +400,8 @@ useEffect(() => {
 }
 
 const chargerVentes = async (idBoutique) => {
+  if (!idBoutique) return // <- BLOQUE SI VIDE
+
   // On lit les 2 tables
   const { data: dataVentes } = await supabase
     .from('ventes')
@@ -435,7 +437,6 @@ const chargerVentes = async (idBoutique) => {
     }
   })
 
-  // On enlève les doublons si une vente est dans les 2 tables
   const uniques = ventesPropres.filter((v, i, arr) => 
     arr.findIndex(x => x.id === v.id) === i
   )
