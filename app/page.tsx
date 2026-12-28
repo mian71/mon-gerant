@@ -94,6 +94,12 @@ const [voirDepensesHistorique, setVoirDepensesHistorique] = useState(true)
 const [voirToutesDepenses, setVoirToutesDepenses] = useState(false)  
 const [ongletRapport, setOngletRapport] = useState('ventes'); // 'ventes' | 'achats' | 'depenses'
 const [isEncaissement, setIsEncaissement] = useState(false)
+
+   // --- BOUTIQUE TEMPS REEL / MULTI-BOUTIQUES ---
+  const [boutiqueId, setBoutiqueId] = useState("")
+  const [codeBoutique, setCodeBoutique] = useState("")
+  const [role, setRole] = useState("Patron")
+  const [ventesLive, setVentesLive] = useState<any[]>([])
   
   const chargerComptes = async () => {
   const { data } = await supabase.from('comptes').select('*').order('created_at', { ascending: true });
@@ -230,11 +236,7 @@ useEffect(() => { chargerComptes(); }, []);
   }
 }, [utilisateur, boutiqueId])
   
-  // --- BOUTIQUE TEMPS REEL / MULTI-BOUTIQUES ---
-  const [boutiqueId, setBoutiqueId] = useState("")
-  const [codeBoutique, setCodeBoutique] = useState("")
-  const [role, setRole] = useState("Patron")
-  const [ventesLive, setVentesLive] = useState<any[]>([])
+ 
  
   
   // Charger les produits du maquis depuis Supabase
