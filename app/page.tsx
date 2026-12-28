@@ -187,14 +187,12 @@ useEffect(() => { chargerComptes(); }, []);
   }
 };
 
-  const chargerVentesSemaine = async () => {
+ const chargerVentesSemaine = async () => {
   if (!boutiqueId) return
 
   const debut = new Date()
   debut.setDate(debut.getDate() - 6)
   debut.setHours(0, 0, 0, 0)
-
-  console.log('🔍 SEMAINE - boutiqueId:', boutiqueId)
 
   const { data, error } = await supabase
     .from('ventes')
@@ -219,7 +217,6 @@ useEffect(() => { chargerComptes(); }, []);
 
   const toutes = [...(data || []), ...(dataLive || [])]
 
-  // ✅ NORMALISATION comme le Direct, sinon total = null = 0 F
   const propres = toutes.map(v => ({
     ...v,
     total: Number(v.total ?? v.montant ?? 0) || 0,
@@ -227,11 +224,33 @@ useEffect(() => { chargerComptes(); }, []);
     date: v.date || v.created_at || new Date().toISOString(),
   }))
 
-  console.log('✅ SEMAINE - reçues:', propres.length, 'total:', propres.reduce((s, v) => s + v.total, 0))
-  setVentesToutTemps(propres)
+  // ✅ Dédoublonnage ventes + ventes_live, comme le Direct
+  const vus = new Set()
+  const uniques = propres.filter(v => {
+    const minute = (v.date || '').toString().slice(0, 16)
+    const signature = `${v.produit_nom}|${v.montant}|${v.mode_paiement}|${v.vendeur}|${minute}`
+    if (vus.has(v.id) || vus.has(signature)) return false
+    vus.add(v.id)
+    vus.add(signature)
+    return true
+  })
+
+  // ✅ FILTRE PAR COMPTE : Patron = tout, Jour = jour, Nuit = nuit
+  const role = (utilisateur?.role || '').toLowerCase()
+  let filtrees = uniques
+
+  if (!role.includes('patron')) {
+    const motCle = role.includes('nuit') ? 'nuit' : 'jour'
+    filtrees = uniques.filter(v =>
+      (v.vendeur || '').toLowerCase().includes(motCle)
+    )
+  }
+
+  console.log('✅ SEMAINE - rôle:', role, 'reçues:', filtrees.length, 'total:', filtrees.reduce((s, v) => s + v.total, 0))
+  setVentesToutTemps(filtrees)
 }
  useEffect(() => {
-  if (utilisateur?.role?.toLowerCase().includes('patron') && boutiqueId) {
+  if (boutiqueId) {
     chargerVentesPatron()
     chargerVentesSemaine()
   }
