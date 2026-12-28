@@ -224,7 +224,6 @@ useEffect(() => { chargerComptes(); }, []);
     date: v.date || v.created_at || new Date().toISOString(),
   }))
 
-  // ✅ Dédoublonnage ventes + ventes_live, comme le Direct
   const vus = new Set()
   const uniques = propres.filter(v => {
     const minute = (v.date || '').toString().slice(0, 16)
@@ -235,18 +234,19 @@ useEffect(() => { chargerComptes(); }, []);
     return true
   })
 
-  // ✅ FILTRE PAR COMPTE : Patron = tout, Jour = jour, Nuit = nuit
+  // ✅ FILTRE PAR NOM : Patron = tout, Gérant Jour = jour, Gérant Nuit = nuit
   const role = (utilisateur?.role || '').toLowerCase()
+  const nom = (utilisateur?.nom || '').toLowerCase()
   let filtrees = uniques
 
   if (!role.includes('patron')) {
-    const motCle = role.includes('nuit') ? 'nuit' : 'jour'
+    const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
     filtrees = uniques.filter(v =>
       (v.vendeur || '').toLowerCase().includes(motCle)
     )
   }
 
-  console.log('✅ SEMAINE - rôle:', role, 'reçues:', filtrees.length, 'total:', filtrees.reduce((s, v) => s + v.total, 0))
+  console.log('✅ SEMAINE - nom:', nom, 'reçues:', filtrees.length, 'total:', filtrees.reduce((s, v) => s + v.total, 0))
   setVentesToutTemps(filtrees)
 }
  useEffect(() => {
