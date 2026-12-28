@@ -236,7 +236,7 @@ useEffect(() => { chargerComptes(); }, []);
 
   // ✅ FILTRE PAR NOM : Patron = tout, Gérant Jour = jour, Gérant Nuit = nuit
   const role = (utilisateur?.role || '').toLowerCase()
-  const nom = (utilisateur?.nom || '').toLowerCase()
+  const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
   let filtrees = uniques
 
   if (!role.includes('patron')) {
