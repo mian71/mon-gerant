@@ -607,11 +607,22 @@ const totalDepensesJour = depensesDuJour.reduce((sum: number, d: any) => sum + N
 const ventesSemaineUniques = (() => {
   const toutes = [...(ventesPatron || []), ...(ventesToutTemps || [])]
   const vus = new Set()
+
+  const role = (utilisateur?.role || '').toLowerCase()
+  const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+  const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
+
   return toutes.filter((v: any) => {
     if (!v) return false
     if (v.boutique_id && boutiqueId && v.boutique_id !== boutiqueId) return false
+
+    // ✅ Patron = tout, Gérant = seulement ses ventes
+    if (!role.includes('patron')) {
+      if (!(v.vendeur || '').toLowerCase().includes(motCle)) return false
+    }
+
     if (v.id) {
-      if (vus.has(v.id)) return false // même vente dans ventes + ventes_live = 1 seule fois
+      if (vus.has(v.id)) return false
       vus.add(v.id)
     }
     return true
