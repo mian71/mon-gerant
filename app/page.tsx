@@ -179,13 +179,18 @@ useEffect(() => { chargerComptes(); }, []);
       return true
     })
 
-    uniques.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+       uniques.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
-    setVentesPatron(uniques);
-  } catch (e) {
-    console.log('Erreur chargerVentesPatron:', e);
-  }
-};
+    // ✅ FILTRE DIRECT : Patron = tout, Gérant = seulement ses ventes
+    const role = (utilisateur?.role || '').toLowerCase()
+    const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+    const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
+
+    const filtrees = role.includes('patron')
+      ? uniques
+      : uniques.filter(v => (v.vendeur || '').toLowerCase().includes(motCle))
+
+    setVentesPatron(filtrees);
 
  const chargerVentesSemaine = async () => {
   if (!boutiqueId) return
