@@ -5,6 +5,7 @@ import { useState, useEffect } from "react"
 import { supabase } from '@/lib/supabase'
 
 
+
 type Produit = { id?: string, nom: string, prix: number, stock: number, achat?: number }
 type Vente = { items: string, total: number, date?: string, benefice?: number, detail?: { nom: string, qte: number, prix: number }[], paiement?: string, remise?: number }
 type Dette = { client: string, items: string, total: number, date: string, benefice: number, panierDetail: Produit[], totalOrigine?: number, dejaPaye?: number }
