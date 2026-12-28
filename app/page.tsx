@@ -149,7 +149,7 @@ useEffect(() => { chargerComptes(); }, []);
       .order('created_at', { ascending: false })
       .limit(100);
 
-   const toutesBrutes = [...(data || []), ...(dataLive || [])]
+   const toutesBrutes = [...(dataVentes || []), ...(dataLive || [])]
    const toutes = Array.from(new Map(toutesBrutes.map(v => [v.id || `${v.created_at}-${v.total ?? v.montant}-${v.articles || ''}`, v])).values())
 
     const ventesPropres = toutes.map(v => {
