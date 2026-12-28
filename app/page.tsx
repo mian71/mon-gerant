@@ -186,12 +186,14 @@ useEffect(() => { chargerComptes(); }, []);
     const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
     const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
 
-    const filtrees = role.includes('patron')
+      const filtrees = role.includes('patron')
       ? uniques
       : uniques.filter(v => (v.vendeur || '').toLowerCase().includes(motCle))
 
     setVentesPatron(filtrees);
-}
+  } catch (e) {
+    console.log('Erreur chargerVentesPatron:', e);
+  }
 }
  const chargerVentesSemaine = async () => {
   if (!boutiqueId) return
