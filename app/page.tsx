@@ -618,8 +618,6 @@ const jours7 = (() => {
   return arr
 })()
 
-const total7Jours = jours7.reduce((s, j) => s + (Number(j?.total ?? 0) || 0), 0)
-const moyenne7Jours = Math.round(total7Jours / 7)
 
 const maxJours = Math.max(...jours7.map(j => Number(j?.total ?? 0) || 0), 1)
 const total7Jours = jours7.reduce((s, j) => s + (Number(j?.total ?? 0) || 0), 0)
