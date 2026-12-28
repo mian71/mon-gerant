@@ -191,7 +191,8 @@ useEffect(() => { chargerComptes(); }, []);
       : uniques.filter(v => (v.vendeur || '').toLowerCase().includes(motCle))
 
     setVentesPatron(filtrees);
-
+}
+}
  const chargerVentesSemaine = async () => {
   if (!boutiqueId) return
 
