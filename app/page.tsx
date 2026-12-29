@@ -493,12 +493,15 @@ const chargerVentes = async (idBoutique) => {
   setVentes(uniques)
   
 }
- // ===== CHARGER LES DEPENSES DEPUIS SUPABASE =====
+// ===== CHARGER LES DEPENSES DEPUIS SUPABASE =====
 useEffect(() => {
   const chargerDepenses = async () => {
+    if (!boutiqueId || boutiqueId.startsWith('local-')) return
+
     const { data, error } = await supabase
       .from('depenses')
       .select('*')
+      .eq('boutique_id', boutiqueId)
       .order('date', { ascending: false })
 
     if (error) {
@@ -506,17 +509,27 @@ useEffect(() => {
       return
     }
     console.log("Depenses chargées:", data)
-    // On sécurise le format pour coller à ton type Depense
-    const propres = (data || []).map((d: any) => ({
+
+    // ✅ FILTRE DEPENSES : Patron = tout, Gérant = seulement les siennes
+    const role = (utilisateur?.role || '').toLowerCase()
+    const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+    const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
+
+    const filtrees = role.includes('patron')
+      ? (data || [])
+      : (data || []).filter((d: any) => (d.vendeur || '').toLowerCase().includes(motCle))
+
+    const propres = filtrees.map((d: any) => ({
       nom: d.nom || d.motif || d.categorie || 'Dépense',
       montant: Number(d.montant || 0),
-      date: d.date || d.created_at || new Date().toISOString()
+      date: d.date || d.created_at || new Date().toISOString(),
+      vendeur: d.vendeur
     }))
     setDepenses(propres)
   }
 
   chargerDepenses()
-}, [])
+}, [boutiqueId, utilisateur?.nomAffiche, utilisateur?.role])
   
   const rejoindreBoutique = async () => {
     const codeSaisi = prompt('Entre le code du maquis ?')
@@ -793,7 +806,7 @@ ventesPourTop.forEach(v => {
   categorie: nomDepense,
   montant: Number(montantDepense), 
   date: new Date().toISOString(),
-  vendeur: utilisateur?.nomAffiche || 'Gérant',
+  vendeur: utilisateur?.nomAffiche || utilisateur?.user || '',
 }
 
     // === ENVOIE À SUPABASE - table depenses ===
@@ -808,7 +821,7 @@ ventesPourTop.forEach(v => {
           motif: nomDepense,
           categorie: nomDepense, // on met le nom aussi en categorie pour l'instant
           date: nouvelleDepense.date,
-          vendeur: utilisateur?.nomAffiche || 'Gérant',
+          vendeur: utilisateur?.nomAffiche || utilisateur?.user || '',
         }])
 
       if (error) {
