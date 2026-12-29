@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase'
 
 type Produit = { id?: string, nom: string, prix: number, stock: number, achat?: number }
 type Vente = { items: string, total: number, date?: string, benefice?: number, detail?: { nom: string, qte: number, prix: number }[], paiement?: string, remise?: number }
-type Dette = { client: string, items: string, total: number, date: string, benefice: number, panierDetail: Produit[], totalOrigine?: number, dejaPaye?: number }
+type Dette = { id?: string, client: string, items: string, total: number, date: string, benefice: number, panierDetail: Produit[], totalOrigine?: number, dejaPaye?: number, vendeurCreation?: string }
 type Depense = { nom: string, montant: number, date: string }
 type Commande = { client: string, items: string, total: number, date: string, benefice: number, detail: { nom: string, qte: number, prix: number }[], panierDetail: Produit[], remise?: number }
 type AchatFournisseur = {
@@ -530,6 +530,34 @@ useEffect(() => {
 
   chargerDepenses()
 }, [boutiqueId, utilisateur?.nomAffiche, utilisateur?.role])
+
+  // ===== CHARGER LES DETTES DEPUIS SUPABASE =====
+useEffect(() => {
+  const chargerDettes = async () => {
+    if (!boutiqueId || boutiqueId.startsWith('local-')) return
+    const { data, error } = await supabase
+      .from('dettes')
+      .select('*')
+      .eq('boutique_id', boutiqueId)
+      .eq('statut', 'en_cours')
+      .order('date_creation', { ascending: true })
+    if (error) { console.log("Erreur chargement dettes:", error); return }
+    const propres = (data || []).map((d: any) => ({
+      id: d.id,
+      client: d.client || '',
+      items: d.items || '',
+      total: Number(d.reste || 0),
+      date: d.date_creation || d.created_at,
+      benefice: Number(d.benefice || 0),
+      panierDetail: d.panier_detail || [],
+      totalOrigine: Number(d.total_origine || 0),
+      dejaPaye: Number(d.deja_paye || 0),
+      vendeurCreation: d.vendeur_creation || ''
+    }))
+    setDettes(propres)
+  }
+  chargerDettes()
+}, [boutiqueId])
   
   const rejoindreBoutique = async () => {
     const codeSaisi = prompt('Entre le code du maquis ?')
