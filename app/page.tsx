@@ -1521,20 +1521,40 @@ if (modePaiement === 'credit') {
       setIsEncaissement(false) // ✅ On déverrouille TOUJOURS, même si ça plante
     }
 }
-  const payerDette = (index: number) => {
+  const payerDette = async (index: number) => {
     const dette = dettes[index]
+    if (!dette.id) { alert("Dette ancienne non synchronisée, préviens le Patron"); return }
     const choix = prompt(`Comment ${dette.client} a payé ses ${dette.total} F ?\n\nTape :\n1 = Espèces\n2 = Wave\n3 = Orange Money\n\n(Annuler = Espèces)`, "1")
     const paiementChoisi = choix === "2" ? 'wave' : choix === "3" ? 'orange' : 'especes'
     if (!confirm(`${dette.client} a payé ${dette.total} F en ${labelPaiement(paiementChoisi)} ?`)) return
-    const comptageDette: Record<string, { qte: number, prix: number }> = {}
-    dette.panierDetail.forEach(p => {
-      if (!comptageDette[p.nom]) comptageDette[p.nom] = { qte: 0, prix: p.prix }
-      comptageDette[p.nom].qte++
-    })
-    const detailDette = Object.entries(comptageDette).map(([nom, d]) => ({ nom, qte: d.qte, prix: d.prix }))
-    const v = { items: `${dette.items} (Crédit ${dette.client})`, total: dette.total, date: new Date().toISOString(), benefice: dette.benefice, detail: detailDette, paiement: paiementChoisi }
-    setVentes([...ventes, v]); setVentesToutTemps([...ventesToutTemps, v]); setDerniereVente(v)
-    setDettes(dettes.filter((_, i) => i !== index))
+    const vendeur = utilisateur?.nomAffiche || 'Gérant'
+    const datePaiement = new Date().toISOString()
+    const { error: errPaiement } = await supabase.from('paiements_dettes').insert([{
+      dette_id: dette.id, boutique_id: boutiqueId, client: dette.client,
+      montant: dette.total, mode_paiement: paiementChoisi,
+      vendeur_encaissement: vendeur, benefice: dette.benefice, date: datePaiement
+    }])
+    if (errPaiement) { alert('ERREUR PAIEMENT: ' + errPaiement.message); return }
+    const { error: errDette } = await supabase.from('dettes')
+      .update({ reste: 0, deja_paye: (dette.dejaPaye || 0) + dette.total, statut: 'termine' })
+      .eq('id', dette.id)
+    if (errDette) { alert('ERREUR DETTE: ' + errDette.message); return }
+    const idVente = crypto.randomUUID()
+    await supabase.from('ventes').insert([{
+      id: idVente, boutique_id: boutiqueId, total: dette.total, date: datePaiement,
+      items: `${dette.items} (Crédit ${dette.client})`, benefice: dette.benefice,
+      mode_paiement: paiementChoisi, vendeur, produit_nom: dette.items,
+      montant: dette.total, quantite: dette.panierDetail?.length || 1
+    }])
+    supabase.from('ventes_live').insert([{
+      id: idVente, boutique_id: boutiqueId, produit_nom: dette.items,
+      montant: dette.total, total: dette.total, items: `${dette.items} (Crédit ${dette.client})`,
+      benefice: dette.benefice, quantite: dette.panierDetail?.length || 1,
+      mode_paiement: paiementChoisi, vendeur, date: datePaiement, created_at: datePaiement
+    }]).then(({error}) => { if(error) console.log("Live échoué:", error.message) })
+    const v = { vendeur, items: `${dette.items} (Crédit ${dette.client})`, total: dette.total, date: datePaiement, benefice: dette.benefice, detail: [], paiement: paiementChoisi }
+    setVentes(prev => [...prev, v]); setVentesToutTemps(prev => [...prev, v]); setDerniereVente(v)
+    setDettes(prev => prev.filter((_, i) => i !== index))
   }
 
   const payerDettePartiel = (index: number) => {
