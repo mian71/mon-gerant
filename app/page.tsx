@@ -1494,9 +1494,17 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
       created_at: dateVente
     }]).then(({error}) => { if(error) console.log("Live échoué:", error.message) })
    
-    if (modePaiement === 'credit') {
-      const nouvelleDette = { client: nomClient.trim(), items: detail, total, date: new Date().toISOString(), benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0 }
-      setDettes([...dettes, nouvelleDette])
+    }
+if (modePaiement === 'credit') {
+  const { data: detteCreee, error: errDette } = await supabase.from('dettes').insert([{
+    boutique_id: idBoutique, client: nomClient.trim(), items: detail,
+    total_origine: total, reste: total, deja_paye: 0, benefice,
+    panier_detail: panier, vendeur_creation: utilisateur?.nomAffiche || 'Gérant',
+    statut: 'en_cours', date_creation: dateVente
+  }]).select().single()
+  if (errDette) { alert('ERREUR DETTE: ' + errDette.message); return }
+  const nouvelleDette = { id: detteCreee.id, client: nomClient.trim(), items: detail, total, date: dateVente, benefice, panierDetail: panier, totalOrigine: total, dejaPaye: 0, vendeurCreation: utilisateur?.nomAffiche || 'Gérant' }
+  setDettes(prev => [...prev, nouvelleDette])
       const nouveaux = retirerStockPanier();setProduits(nouveaux);await syncStockVenteSupabase(nouveaux,idBoutique)
       setPanier([]); setNomClient(""); setModePaiement('especes'); setRemise("")
       setDerniereVente({ items: detail, total, date: new Date().toISOString(), benefice, detail: detailPrix, paiement: 'credit', remise: montantRemiseClamp })
