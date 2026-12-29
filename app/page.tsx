@@ -1449,6 +1449,7 @@ const syncStockVenteSupabase = async (produitsApresVente: Produit[], idBoutiqueP
 
     // ✅ VENTE PRINCIPALE avec 3 essais si la 3G coupe
     let errVente = null
+    if (modePaiement !== 'credit') {
     for (let tentative = 1; tentative <= 3; tentative++) {
       const { error } = await supabase.from('ventes').insert([{
         id: idVente, // <- MÊME id à chaque tentative
