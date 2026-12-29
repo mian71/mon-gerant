@@ -20,6 +20,7 @@ type AchatFournisseur = {
   total: number
   date: string
   paye: boolean
+  vendeur?: string
 }
 
 export default function Home() {
@@ -285,14 +286,23 @@ useEffect(() => {
   chargerProduits()
 }, [boutiqueId])
 
-  useEffect(() => {
+ useEffect(() => {
   if (!boutiqueId) return
   if (boutiqueId.startsWith('local-')) return
 
   const chargerAchats = async () => {
     const { data } = await supabase.from('achats').select('*').eq('boutique_id', boutiqueId).order('date', { ascending: true })
     if (data) {
-      setAchats(data.map((a: any) => ({
+      // ✅ FILTRE ACHATS : Patron = tout, Gérant = seulement les siens
+      const role = (utilisateur?.role || '').toLowerCase()
+      const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+      const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
+
+      const filtres = role.includes('patron')
+        ? data
+        : data.filter((a: any) => (a.vendeur || '').toLowerCase().includes(motCle))
+
+      setAchats(filtres.map((a: any) => ({
         id: a.id,
         fournisseur: a.fournisseur,
         produit: a.produit,
@@ -300,12 +310,13 @@ useEffect(() => {
         prixUnitaire: a.prix_unitaire,
         total: a.total,
         date: a.date,
-        paye: a.paye
+        paye: a.paye,
+        vendeur: a.vendeur
       })))
     }
   }
   chargerAchats()
-}, [boutiqueId])
+}, [boutiqueId, utilisateur?.nomAffiche, utilisateur?.role])
   
   useEffect(() => {
    const v = localStorage.getItem("ventes-mon-gerant-v2")
@@ -845,11 +856,20 @@ ventesPourTop.forEach(v => {
   if (!confirm(`Tu confirmes ?\n\n${qte}x ${produitAchat} chez ${nomFournisseur}\nÀ ${prixUnit} F l'unité = ${totalAchat} F\n${fournisseurPaye ? '✅ J\'ai déjà payé' : '📒 Je paierai après'}`)) return
 
   const nomProd = produitAchat.trim()
-  const nouveauAchat: AchatFournisseur = { fournisseur: nomFournisseur.trim(), produit: nomProd, qte, prixUnitaire: prixUnit, total: totalAchat, date: new Date().toISOString(), paye: fournisseurPaye }
+  const nouveauAchat: AchatFournisseur = { 
+  fournisseur: nomFournisseur.trim(), 
+  produit: nomProd, 
+  qte, 
+  prixUnitaire: prixUnit, 
+  total: totalAchat, 
+  date: new Date().toISOString(), 
+  paye: fournisseurPaye,
+  vendeur: utilisateur?.nomAffiche || utilisateur?.user || ''
+}
 
   setAchats(prev => [...prev, nouveauAchat])
 
-  // --- SAUVE ACHAT DANS SUPABASE ---
+   // --- SAUVE ACHAT DANS SUPABASE ---
   if (boutiqueId && !boutiqueId.startsWith('local-')) {
     const { data, error } = await supabase.from('achats').insert([{
       boutique_id: boutiqueId,
@@ -859,10 +879,11 @@ ventesPourTop.forEach(v => {
       prix_unitaire: prixUnit,
       total: totalAchat,
       date: new Date().toISOString(),
-      paye: fournisseurPaye
+      paye: fournisseurPaye,
+      vendeur: utilisateur?.nomAffiche || utilisateur?.user || ''
     }]).select().single()
     if (error) console.log('Erreur supabase achats:', error)
-    if (data) setAchats(prev => prev.map(a => a === nouveauAchat ? { ...nouveauAchat, id: data.id } : a))
+    if (data) setAchats(prev => prev.map(a => a === nouveauAchat ? { ...nouveauAchat, id: data.id, vendeur: data.vendeur } : a))
   }
 
   // --- MISE À JOUR PRODUITS : APP + SUPABASE ---
