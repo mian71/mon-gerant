@@ -192,6 +192,7 @@ useEffect(() => { chargerComptes(); }, []);
       : uniques.filter(v => (v.vendeur || '').toLowerCase().includes(motCle))
 
     setVentesPatron(filtrees);
+    setVentes(filtrees as any);
   } catch (e) {
     console.log('Erreur chargerVentesPatron:', e);
   }
