@@ -804,6 +804,7 @@ ventesPourTop.forEach(v => {
     listeVentes.forEach((v, idx) => {
       if (!v.items) return
       if (v.items.startsWith("Paiement partiel")) { b += v.benefice || 0; return }
+      if (v.items.includes("(Crédit")) { b += v.benefice || 0; return }
       if (v.items.includes("(Mixte")) {
         const cle = v.items.split(" (Mixte")[0] + v.date
         if (dejaCompte.has(cle)) return
