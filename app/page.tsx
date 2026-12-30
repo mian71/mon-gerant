@@ -1693,6 +1693,7 @@ if (modePaiement === 'credit') {
     ventesG.forEach(v => {
       if (!v.items) return;
       if (v.items.startsWith("Paiement partiel")) { beneficeBrut += Number(v.benefice) || 0; return; }
+      if (v.items.includes("(Crédit")) { beneficeBrut += Number(v.benefice) || 0; return; }
       v.items.replace(/ \(Crédit .*\)$/, "").replace(/ \(Mixte.*\)$/, "").split(', ').forEach(part => {
         const m = part.match(/^(\d+)x (.+)$/); if (!m) return;
         const prod = produits.find(p => p.nom === m[2]); if (prod) beneficeBrut += Number(m[1]) * (prod.prix - (prod.achat || 0));
@@ -1733,6 +1734,7 @@ const depensesG = depensesListG.reduce((a, d) => a + (Number(d.montant) || 0), 0
   ventesFiltrees.forEach(v => {
     if (!v.items) return;
     if (v.items.startsWith("Paiement partiel")) { beneficePeriode += v.benefice || 0; return; }
+    if (v.items.includes("(Crédit")) { beneficePeriode += v.benefice || 0; return; }
     v.items.replace(/ \(Crédit .*\)$/, "").replace(/ \(Mixte.*\)$/, "").split(', ').forEach(part => {
       const m = part.match(/^(\d+)x (.+)$/); if (!m) return;
       const prod = produits.find(p => p.nom === m[2]); if (prod) beneficePeriode += Number(m[1]) * (prod.prix - (prod.achat || 0));
