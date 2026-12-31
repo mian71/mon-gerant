@@ -829,27 +829,27 @@ ventesPourTop.forEach(v => {
     })
     return b
   }
-    // ✅ Dépenses du service en cours seulement
+      // ✅ Dépenses du service en cours seulement
   const roleDepServ = (utilisateur?.role || '').toLowerCase()
   const nomDepServ = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
-  const motCleDepServ = nomDep.includes('nuit') ? 'nuit' : 'jour'
+  const motCleDepServ = nomDepServ.includes('nuit') ? 'nuit' : 'jour'
 
   const debutDepServ = new Date()
-  if (motCleDep === 'nuit' && !roleDep.includes('patron')) {
-    if (debutDep.getHours() < 15) debutDep.setDate(debutDep.getDate() - 1)
-    debutDep.setHours(15, 0, 0, 0)
+  if (motCleDepServ === 'nuit' && !roleDepServ.includes('patron')) {
+    if (debutDepServ.getHours() < 15) debutDepServ.setDate(debutDepServ.getDate() - 1)
+    debutDepServ.setHours(15, 0, 0, 0)
   } else {
-    debutDep.setHours(0, 0, 0, 0)
+    debutDepServ.setHours(0, 0, 0, 0)
   }
 
   const depensesServ = depenses.filter(d => {
-    const dateDep = new Date(d.date || d.created_at)
-    if (isNaN(dateDep) || dateDep < debutDep) return false
-    if (roleDep.includes('patron')) return true
-    return (d.vendeur || '').toLowerCase().includes(motCleDep)
+    const dateDepServ = new Date(d.date || d.created_at)
+    if (isNaN(dateDepServ) || dateDepServ < debutDepServ) return false
+    if (roleDepServ.includes('patron')) return true
+    return (d.vendeur || '').toLowerCase().includes(motCleDepServ)
   })
 
-  const totalDepensesServ = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
+  const totalDepensesServ = depensesServ.reduce((a, d) => a + Number(d.montant || 0), 0)
   const beneficeBrutSansRemise = calculerBenefice(ventes)
   const beneficeBrut = beneficeBrutSansRemise - totalRemisesJour
   const beneficeNet = beneficeBrut - totalDepensesServ
