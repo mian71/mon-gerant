@@ -2165,6 +2165,12 @@ const supprimerCompte = async (c: any) => {
     <div style={{ marginTop: 8, fontSize: 18, background: '#16a34a', color: 'white', padding: 10, borderRadius: 8, textAlign: 'center' }}>
       💚 <strong>Total vendu du jour : {ventesPatron.reduce((s,v)=>s+Number(v.total??v.montant??0),0)} F</strong> ({ventesPatron.length} ventes)
     </div>
+        <div style={{ marginTop: 8, fontSize: 16, background: '#fee2e2', padding: 8, borderRadius: 8, textAlign: 'center' }}>
+      💸 <strong>Dépenses du jour : {totalDepensesServ} F</strong>
+    </div>
+    <div style={{ marginTop: 8, fontSize: 18, background: '#dbeafe', padding: 10, borderRadius: 8, textAlign: 'center' }}>
+      🧮 <strong>Bénéfice NET du jour : {ventesPatron.reduce((s,v)=>s+Number(v.benefice??0),0) - totalDepensesServ} F</strong>
+    </div>
   </>
 ) : (
   <>
@@ -2205,9 +2211,7 @@ const supprimerCompte = async (c: any) => {
                 📦 <strong>Commandes en attente : {totalCommandes} F</strong> ({commandes.length} commandes)
               </div>
             )}
-            <button onClick={partagerWhatsApp} style={{ width: '100%', padding: 12, background: '#25D366', color: 'white', border: 'none', borderRadius: 8, fontSize: 16, marginTop: 12, cursor: 'pointer', fontWeight: 'bold' }}>📲 Partager sur WhatsApp</button>
-            <button onClick={annulerDerniereVente} style={{ width: '100%', padding: 10, background: '#f59e0b', color: 'white', border: 'none', borderRadius: 8, fontSize: 14, marginTop: 8, cursor: 'pointer', fontWeight: 'bold' }}>↩️ Annuler dernière vente</button>
-            <button onClick={nouvelleJournee} style={{ width: '100%', padding: 10, background: '#ef4444', color: 'white', border: 'none', borderRadius: 8, fontSize: 14, marginTop: 8, cursor: 'pointer' }}>🗑️ Nouvelle journée - Effacer le jour (TOP gardé)</button>
+            
           </div>
         
 
