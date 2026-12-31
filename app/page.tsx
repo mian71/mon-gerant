@@ -128,17 +128,31 @@ useEffect(() => { chargerComptes(); }, []);
   const [afficherHistorique, setAfficherHistorique] = useState(true)
 
   const chargerVentesPatron = async () => {
-  if (!boutiqueId) return // <- BLOQUE SI VIDE, pas de requête 400
+  if (!boutiqueId) return
 
   try {
-    const debutJour = new Date()
-    debutJour.setHours(0, 0, 0, 0)
+    // ✅ Qui est connecté ?
+    const role = (utilisateur?.role || '').toLowerCase()
+    const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+    const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
+
+    // ✅ Début de service selon le gérant
+    const debut = new Date()
+    if (motCle === 'nuit') {
+      // Service nuit : 15h -> tard (peut passer minuit)
+      // Si il est 01h du mat, c'est toujours le service d'hier 15h
+      if (debut.getHours() < 15) debut.setDate(debut.getDate() - 1)
+      debut.setHours(15, 0, 0, 0)
+    } else {
+      // Service jour / patron : depuis 00h00
+      debut.setHours(0, 0, 0, 0)
+    }
 
     const { data: dataVentes } = await supabase
       .from('ventes')
       .select('*')
       .eq('boutique_id', boutiqueId)
-      .gte('created_at', debutJour.toISOString())
+      .gte('created_at', debut.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -146,12 +160,12 @@ useEffect(() => { chargerComptes(); }, []);
       .from('ventes_live')
       .select('*')
       .eq('boutique_id', boutiqueId)
-      .gte('created_at', debutJour.toISOString())
+      .gte('created_at', debut.toISOString())
       .order('created_at', { ascending: false })
       .limit(100);
 
-   const toutesBrutes = [...(dataVentes || []), ...(dataLive || [])]
-   const toutes = Array.from(new Map(toutesBrutes.map(v => [v.id || `${v.created_at}-${v.total ?? v.montant}-${v.articles || ''}`, v])).values())
+    const toutesBrutes = [...(dataVentes || []), ...(dataLive || [])]
+    const toutes = Array.from(new Map(toutesBrutes.map(v => [v.id || `${v.created_at}-${v.total ?? v.montant}-${v.articles || ''}`, v])).values())
 
     const ventesPropres = toutes.map(v => {
       let itemsTexte = ''
@@ -166,7 +180,7 @@ useEffect(() => { chargerComptes(); }, []);
         total: Number(v.total ?? v.montant ?? 0) || 0,
         montant: Number(v.total ?? v.montant ?? 0) || 0,
         date: v.date || v.created_at || new Date().toISOString(),
-        paiement: v.paiement || v.mode_paiement || 'especes',
+        paiement: v.paiement || v.mode_paiement || 'especes', // ✅ détail Espèces/Wave/Mixte après reconnexion
       }
     })
 
@@ -181,14 +195,10 @@ useEffect(() => { chargerComptes(); }, []);
       return true
     })
 
-       uniques.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    uniques.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
     // ✅ FILTRE DIRECT : Patron = tout, Gérant = seulement ses ventes
-    const role = (utilisateur?.role || '').toLowerCase()
-    const nom = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
-    const motCle = nom.includes('nuit') ? 'nuit' : 'jour'
-
-      const filtrees = role.includes('patron')
+    const filtrees = role.includes('patron')
       ? uniques
       : uniques.filter(v => (v.vendeur || '').toLowerCase().includes(motCle))
 
