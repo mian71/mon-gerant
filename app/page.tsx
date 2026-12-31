@@ -166,6 +166,7 @@ useEffect(() => { chargerComptes(); }, []);
         total: Number(v.total ?? v.montant ?? 0) || 0,
         montant: Number(v.total ?? v.montant ?? 0) || 0,
         date: v.date || v.created_at || new Date().toISOString(),
+        paiement: v.paiement || v.mode_paiement || 'especes',
       }
     })
 
