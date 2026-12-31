@@ -1691,7 +1691,30 @@ if (modePaiement === 'credit') {
       const dt = new Date(d.date);
       return dt >= debut && dt <= fin;
     });
-    const totalDepenses = depensesFiltrees.reduce((a, d) => a + (Number(d.montant) || 0), 0);
+    // ✅ Dépenses du service en cours seulement
+const roleDep = (utilisateur?.role || '').toLowerCase()
+const nomDep = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+const motCleDep = nomDep.includes('nuit') ? 'nuit' : 'jour'
+
+const debutDep = new Date()
+if (motCleDep === 'nuit' && !roleDep.includes('patron')) {
+  // Service nuit : 15h -> tard
+  if (debutDep.getHours() < 15) debutDep.setDate(debutDep.getDate() - 1)
+  debutDep.setHours(15, 0, 0, 0)
+} else {
+  // Jour / Patron : depuis 00h00
+  debutDep.setHours(0, 0, 0, 0)
+}
+
+const depensesService = depenses.filter(d => {
+  const dateDep = new Date(d.date || d.created_at)
+  if (dateDep < debutDep) return false
+  // Patron = toutes les dépenses du jour, Gérant = seulement les siennes
+  if (roleDep.includes('patron')) return true
+  return (d.vendeur || '').toLowerCase().includes(motCleDep)
+})
+
+const totalDepenses = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
     const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense sans motif'} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
     return;
