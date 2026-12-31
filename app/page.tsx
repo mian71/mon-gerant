@@ -830,11 +830,11 @@ ventesPourTop.forEach(v => {
     return b
   }
     // ✅ Dépenses du service en cours seulement
-  const roleDep = (utilisateur?.role || '').toLowerCase()
-  const nomDep = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
-  const motCleDep = nomDep.includes('nuit') ? 'nuit' : 'jour'
+  const roleDepServ = (utilisateur?.role || '').toLowerCase()
+  const nomDepServ = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+  const motCleDepServ = nomDep.includes('nuit') ? 'nuit' : 'jour'
 
-  const debutDep = new Date()
+  const debutDepServ = new Date()
   if (motCleDep === 'nuit' && !roleDep.includes('patron')) {
     if (debutDep.getHours() < 15) debutDep.setDate(debutDep.getDate() - 1)
     debutDep.setHours(15, 0, 0, 0)
@@ -842,17 +842,17 @@ ventesPourTop.forEach(v => {
     debutDep.setHours(0, 0, 0, 0)
   }
 
-  const depensesService = depenses.filter(d => {
+  const depensesServ = depenses.filter(d => {
     const dateDep = new Date(d.date || d.created_at)
     if (isNaN(dateDep) || dateDep < debutDep) return false
     if (roleDep.includes('patron')) return true
     return (d.vendeur || '').toLowerCase().includes(motCleDep)
   })
 
-  const totalDepensesJour = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
+  const totalDepensesServ = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
   const beneficeBrutSansRemise = calculerBenefice(ventes)
   const beneficeBrut = beneficeBrutSansRemise - totalRemisesJour
-  const beneficeNet = beneficeBrut - totalDepensesJour
+  const beneficeNet = beneficeBrut - totalDepensesServ
   const medailles = ['🥇', '🥈', '🥉']
   const topVendus = [...listeStats].sort((a, b) => b.qte - a.qte).slice(0, 3)
   const topRentables = [...listeStats].sort((a, b) => b.benefice - a.benefice).slice(0, 3)
@@ -2183,7 +2183,7 @@ const supprimerCompte = async (c: any) => {
       </div>
     )}
     <div style={{ marginTop: 8, fontSize: 16, background: '#fee2e2', padding: 8, borderRadius: 8, textAlign: 'center' }}>
-      💸 <strong>Dépenses du jour : {totalDepensesJour} F</strong>
+      💸 <strong>Dépenses du jour : {totalDepensesServ} F</strong>
     </div>
     <div style={{ marginTop: 8, fontSize: 18, background: '#16a34a', color: 'white', padding: 10, borderRadius: 8, textAlign: 'center' }}>
       💚 <strong>Bénéfice NET du jour : {beneficeNet} F</strong>
