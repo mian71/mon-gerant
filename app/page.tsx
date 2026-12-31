@@ -829,9 +829,30 @@ ventesPourTop.forEach(v => {
     })
     return b
   }
+    // ✅ Dépenses du service en cours seulement
+  const roleDep = (utilisateur?.role || '').toLowerCase()
+  const nomDep = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
+  const motCleDep = nomDep.includes('nuit') ? 'nuit' : 'jour'
+
+  const debutDep = new Date()
+  if (motCleDep === 'nuit' && !roleDep.includes('patron')) {
+    if (debutDep.getHours() < 15) debutDep.setDate(debutDep.getDate() - 1)
+    debutDep.setHours(15, 0, 0, 0)
+  } else {
+    debutDep.setHours(0, 0, 0, 0)
+  }
+
+  const depensesService = depenses.filter(d => {
+    const dateDep = new Date(d.date || d.created_at)
+    if (isNaN(dateDep) || dateDep < debutDep) return false
+    if (roleDep.includes('patron')) return true
+    return (d.vendeur || '').toLowerCase().includes(motCleDep)
+  })
+
+  const totalDepensesJour = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
   const beneficeBrutSansRemise = calculerBenefice(ventes)
   const beneficeBrut = beneficeBrutSansRemise - totalRemisesJour
-  const beneficeNet = beneficeBrut - totalDepenses
+  const beneficeNet = beneficeBrut - totalDepensesJour
   const medailles = ['🥇', '🥈', '🥉']
   const topVendus = [...listeStats].sort((a, b) => b.qte - a.qte).slice(0, 3)
   const topRentables = [...listeStats].sort((a, b) => b.benefice - a.benefice).slice(0, 3)
@@ -1691,30 +1712,7 @@ if (modePaiement === 'credit') {
       const dt = new Date(d.date);
       return dt >= debut && dt <= fin;
     });
-    // ✅ Dépenses du service en cours seulement
-const roleDep = (utilisateur?.role || '').toLowerCase()
-const nomDep = (utilisateur?.nomAffiche || utilisateur?.user || '').toLowerCase()
-const motCleDep = nomDep.includes('nuit') ? 'nuit' : 'jour'
-
-const debutDep = new Date()
-if (motCleDep === 'nuit' && !roleDep.includes('patron')) {
-  // Service nuit : 15h -> tard
-  if (debutDep.getHours() < 15) debutDep.setDate(debutDep.getDate() - 1)
-  debutDep.setHours(15, 0, 0, 0)
-} else {
-  // Jour / Patron : depuis 00h00
-  debutDep.setHours(0, 0, 0, 0)
-}
-
-const depensesService = depenses.filter(d => {
-  const dateDep = new Date(d.date || d.created_at)
-  if (dateDep < debutDep) return false
-  // Patron = toutes les dépenses du jour, Gérant = seulement les siennes
-  if (roleDep.includes('patron')) return true
-  return (d.vendeur || '').toLowerCase().includes(motCleDep)
-})
-
-const totalDepenses = depensesService.reduce((a, d) => a + Number(d.montant || 0), 0)
+    const totalDepenses = depensesFiltrees.reduce((a, d) => a + Number(d.montant || 0), 0);
     const texte = `💸 *${nomAffiche} - ${label}*\n\n📅 Du ${debutStr} au ${finStr}\n💸 Nombre de dépenses : ${depensesFiltrees.length}\n💰 Total dépenses : ${totalDepenses} F\n\n📋 Détail :\n${depensesFiltrees.map(d => `- ${d.motif || d.categorie || d.nom || 'Dépense sans motif'} = ${d.montant} F${d.vendeur ? ` - Par: ${d.vendeur}` : ''}`).join('\n') || 'Aucune dépense sur cette période'}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
     return;
@@ -2185,7 +2183,7 @@ const supprimerCompte = async (c: any) => {
       </div>
     )}
     <div style={{ marginTop: 8, fontSize: 16, background: '#fee2e2', padding: 8, borderRadius: 8, textAlign: 'center' }}>
-      💸 <strong>Dépenses du jour : {totalDepenses} F</strong>
+      💸 <strong>Dépenses du jour : {totalDepensesJour} F</strong>
     </div>
     <div style={{ marginTop: 8, fontSize: 18, background: '#16a34a', color: 'white', padding: 10, borderRadius: 8, textAlign: 'center' }}>
       💚 <strong>Bénéfice NET du jour : {beneficeNet} F</strong>
