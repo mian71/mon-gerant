@@ -1040,6 +1040,20 @@ ventesPourTop.forEach(v => {
     }
     // --- FIN SUPABASE ---
   }
+
+    const supprimerProduit = async (idx: number) => {
+    const p = produits[idx]
+    if (!confirm(`Supprimer définitivement ${p.nom} ?\nStock actuel : ${p.stock || 0}`)) return
+
+    setProduits(produits.filter((_, i) => i !== idx))
+
+    // --- DELETE DANS SUPABASE ---
+    if (p.id && boutiqueId && !boutiqueId.startsWith('local-')) {
+      const { error } = await supabase.from('produits').delete().eq('id', p.id).eq('boutique_id', boutiqueId)
+      if (error) console.log('Erreur supprimer produit:', error)
+    }
+    // --- FIN SUPABASE ---
+  }
   const envoyerRecu = (vente: Vente) => {
     let lignes = ""
     if (vente.detail && vente.detail.length > 0) lignes = vente.detail.map(d => `• ${d.qte}x ${d.nom} - ${d.prix} F x ${d.qte} = ${d.qte * d.prix} F`).join('\n')
@@ -2576,7 +2590,7 @@ const supprimerCompte = async (c: any) => {
                 <button onClick={() => modifierStock(idx, 1)} style={{ flex: 1, background: '#dcfce7', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock +</button>
                 <button onClick={() => modifierStock(idx, -1)} style={{ flex: 1, background: '#fef9c3', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock −</button>
                 <button onClick={() => ouvrirEdit(idx)} style={{ flex: 1, background: '#dbeafe', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>✏️ Modifier</button>
-                <button onClick={() => { if (confirm(`Supprimer définitivement ${p.nom} ?\nStock actuel : ${stock}`)) setProduits(produits.filter((_, i) => i !== idx)) }} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>🗑️</button>
+                <button onClick={() => supprimerProduit(idx)} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>🗑️</button>
               </div>
             </>
           )}
