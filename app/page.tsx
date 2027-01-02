@@ -2269,7 +2269,7 @@ const supprimerCompte = async (c: any) => {
 {depenses.length > 0 && (
   <>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
-      <strong>Historique des dépenses : <span style={{ color: '#ea580c' }}>{totalDepensesJour.toLocaleString()} F aujourd'hui</span></strong>
+      <strong>Dépenses du jour: <span style={{ color: '#ea580c' }}>{totalDepensesJour.toLocaleString()} F aujourd'hui</span></strong>
       <button onClick={() => setVoirDepensesHistorique(!voirDepensesHistorique)} style={{ padding: '6px 10px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer', fontSize: 12 }}>
         {voirDepensesHistorique ? '▲ Cacher' : '▼ Voir'}
       </button>
@@ -2316,7 +2316,7 @@ const supprimerCompte = async (c: any) => {
 
         <div style={{ background: '#fff7ed', padding: 15, borderRadius: 10, marginBottom: 20, border: '2px solid #fb923c' }}>
          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-  <h3 style={{ margin: 0 }}>💸 Dépenses du jour</h3>
+  <h3 style={{ margin: 0 }}>💸 Historiques des dépenses</h3>
   <div style={{ display: 'flex', gap: 8 }}>
     <button onClick={() => setVoirToutesDepenses(!voirToutesDepenses)} style={{ padding: '6px 12px', background: '#f1f5f9', border: '1px solid #ccc', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>
       {voirToutesDepenses ? '🔼 Cacher' : '👁️ Voir'}
@@ -2355,7 +2355,7 @@ const supprimerCompte = async (c: any) => {
             <h3 style={{ margin: 0 }}>👩🏾‍🤝‍👩🏾 Mes Clients ({totalClientes})</h3>
             <button onClick={() => setAfficherClientes(!afficherClientes)} style={{ padding: '6px 12px', background: '#db2777', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>{afficherClientes ? '🔼 Cacher' : '👀 Voir'}</button>
           </div>
-          {meilleureCliente && <p style={{ fontSize: 13, color: '#666', margin: '6px 0 0 0' }}>⭐ Meilleure cliente : <strong>{meilleureCliente.nom}</strong> - {meilleureCliente.totalAchete} F achetés depuis le début</p>}
+          {meilleureCliente && <p style={{ fontSize: 13, color: '#666', margin: '6px 0 0 0' }}>⭐ Meilleur client : <strong>{meilleureCliente.nom}</strong> - {meilleureCliente.totalAchete} F achetés depuis le début</p>}
           {afficherClientes && (
             <div style={{ marginTop: 12 }}>
               <input value={rechercheCliente} onChange={e => setRechercheCliente(e.target.value)} placeholder="🔍 Chercher un client... ex: Djo" style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 8, border: '1px solid #ccc', marginBottom: 10 }} />
