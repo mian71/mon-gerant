@@ -2576,7 +2576,7 @@ const supprimerCompte = async (c: any) => {
                 <button onClick={() => modifierStock(idx, 1)} style={{ flex: 1, background: '#dcfce7', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock +</button>
                 <button onClick={() => modifierStock(idx, -1)} style={{ flex: 1, background: '#fef9c3', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>Stock −</button>
                 <button onClick={() => ouvrirEdit(idx)} style={{ flex: 1, background: '#dbeafe', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>✏️ Modifier</button>
-                <button onClick={() => setProduits(produits.filter((_, i) => i !== idx))} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6 }}>🗑️</button>
+                <button onClick={() => { if (confirm(`Supprimer définitivement ${p.nom} ?\nStock actuel : ${stock}`)) setProduits(produits.filter((_, i) => i !== idx)) }} style={{ flex: 1, background: '#fee2e2', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer' }}>🗑️</button>
               </div>
             </>
           )}
