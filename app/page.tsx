@@ -1027,7 +1027,19 @@ ventesPourTop.forEach(v => {
     }
     // --- FIN SUPABASE ---
   }
+  const supprimerAchat = async (index: number) => {
+    const a = achats[index]
+    if (!confirm(`Supprimer cet achat ?\n${a.qte}x ${a.produit} chez ${a.fournisseur} = ${a.total} F`)) return
 
+    setAchats(achats.filter((_, i) => i !== index))
+
+    // --- DELETE DANS SUPABASE ---
+    if (a.id && boutiqueId && !boutiqueId.startsWith('local-')) {
+      const { error } = await supabase.from('achats').delete().eq('id', a.id)
+      if (error) console.log('Erreur supprimer achat:', error)
+    }
+    // --- FIN SUPABASE ---
+  }
   const envoyerRecu = (vente: Vente) => {
     let lignes = ""
     if (vente.detail && vente.detail.length > 0) lignes = vente.detail.map(d => `• ${d.qte}x ${d.nom} - ${d.prix} F x ${d.qte} = ${d.qte * d.prix} F`).join('\n')
@@ -2258,7 +2270,10 @@ const supprimerCompte = async (c: any) => {
             <span style={{ fontSize: 12, color: '#666' }}>{new Date(a.date).toLocaleDateString('fr-FR')} • {a.prixUnitaire} F x {a.qte} = {a.total} F</span><br />
             {a.paye ? <span style={{ fontSize: 12, color: '#16a34a', fontWeight: 'bold' }}>✅ Payé</span> : <span style={{ fontSize: 12, color: '#be123c', fontWeight: 'bold' }}>📒 Pas encore payé - Tu dois {a.total} F</span>}
           </span>
-          {!a.paye && <button onClick={() => payerFournisseur(vraiIndex)} style={{ padding: '8px 10px', background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ J'ai payé</button>}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {!a.paye && <button onClick={() => payerFournisseur(vraiIndex)} style={{ padding: '8px 10px', background: '#16a34a', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>✅ J'ai payé</button>}
+            <button onClick={() => supprimerAchat(vraiIndex)} style={{ padding: '8px 10px', background: '#fee2e2', color: '#be123c', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer' }}>🗑️ Supprimer</button>
+          </div>
         </div>
       )
     })}
